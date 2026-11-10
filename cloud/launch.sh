@@ -31,6 +31,15 @@ require_gcloud_login
 
 stage_vars "$STAGE_ARG"
 
+# A GPU VM with no price or no cap would run with the spending guard switched off. Never by accident.
+if [ "$NEEDS_GPU" = "1" ] && [ "${NO_BUDGET_GUARD:-0}" != "1" ]; then
+  if awk -v r="$RATE" -v m="$CAP" 'BEGIN { exit !(r <= 0 || m <= 0) }'; then
+    die "USD_PER_HOUR and MAX_USD must both be set (above 0) in cloud/config.env before launching a GPU VM:
+  they drive every cost estimate and the guard that stops training at your budget (docs/RUNBOOK.md, step 5).
+  (To launch without any spending guard on purpose: NO_BUDGET_GUARD=1 cloud/launch.sh $STAGE_ARG)"
+  fi
+fi
+
 # --- 1. what exactly are we shipping? -------------------------------------------
 cd "$REPO_DIR"
 top=$(git rev-parse --show-toplevel 2>/dev/null || true)

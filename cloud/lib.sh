@@ -14,8 +14,14 @@ die()  { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 # Print a command, then run it (unless DRY_RUN=1). Everything that changes
 # something in the cloud goes through here, so you always see exactly what ran.
 run() {
-  printf '+' >&2
-  printf ' %q' "$@" >&2
+  # Shown in a form you could paste into a terminal: `gc` is our wrapper for `gcloud --project ...`.
+  if [ "$1" = "gc" ]; then
+    printf '+ gcloud --project %q' "$PROJECT_ID" >&2
+    printf ' %q' "${@:2}" >&2
+  else
+    printf '+' >&2
+    printf ' %q' "$@" >&2
+  fi
   printf '\n' >&2
   if [ "${DRY_RUN:-0}" = "1" ]; then
     return 0

@@ -242,6 +242,26 @@ def test_launch_refuses_uncommitted_changes_by_default(cloud):
         assert out.returncode == 0
 
 
+@pytest.mark.parametrize("override", [{"USD_PER_HOUR": "0"}, {"MAX_USD": "0"}])
+def test_launch_refuses_a_gpu_vm_without_a_spending_guard(tmp_path, fake_gcloud, override):
+    c = Cloud(tmp_path, fake_gcloud, **override)
+    c.make_bucket()
+    out = c.run("launch.sh", "full", "--yes")
+    assert out.returncode != 0 and "USD_PER_HOUR and MAX_USD must both be set" in out.stderr
+    assert c.vm() is None and not any("instances create" in x for x in c.calls())
+    if HAS_COMMIT and IS_OWN_REPO:
+        # The CPU stages carry their own small fixed budget, and an explicit opt-out exists.
+        assert c.run("launch.sh", "rehearsal", "--yes").returncode == 0
+        assert c.run("launch.sh", "full", "--yes", NO_BUDGET_GUARD="1").returncode == 0
+
+
+@needs_commit
+def test_launch_prints_commands_you_could_paste(cloud):
+    out = cloud.run("launch.sh", "full", "--yes")
+    line = next(ln for ln in out.stderr.splitlines() if "compute instances create" in ln)
+    assert line.startswith("+ gcloud --project my-proj compute instances create mgpt-gpu --zone us-central1-a")
+
+
 @needs_commit
 def test_launch_fails_cleanly_when_no_image_can_be_found(cloud):
     out = cloud.run("launch.sh", "full", "--yes", FAKE_IMAGE_FAMILY="")
