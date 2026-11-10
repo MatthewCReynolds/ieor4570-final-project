@@ -179,8 +179,10 @@ class DirMirror(Mirror):
 
 
 # Phrases the gcloud CLI uses when an object simply is not there. Anything
-# else (timeouts, 5xx, auth problems) is an error and gets retried.
-_NOT_FOUND_MARKERS = ("matched no objects", "no urls matched", "notfound", "not_found", "not found", "404")
+# else (timeouts, 5xx, auth problems) is an error and gets retried. Deliberately
+# phrases, not the bare number "404": object names such as ckpt_000004040.pt
+# contain it, and gcloud echoes the URL in unrelated error messages.
+_NOT_FOUND_MARKERS = ("matched no objects", "no urls matched", "notfound", "not_found", "not found")
 
 
 class GCSMirror(Mirror):

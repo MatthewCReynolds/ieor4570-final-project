@@ -4,8 +4,8 @@
 #   cloud/teardown.sh                 delete the GPU VM and the rehearsal VM (asks first)
 #   cloud/teardown.sh --purge-bucket  ALSO delete everything under the bucket prefix (asks again, by name)
 #
-# A stopped VM does not bill for CPU/GPU, but its disk does (a 200 GB disk is
-# roughly $20 a month), so run this when you are done. Fetch your results first:
+# A stopped VM does not bill for CPU/GPU, but its disk does (a 150 GB disk is
+# roughly $15 a month), so run this when you are done. Fetch your results first:
 # cloud/fetch_results.sh --with-checkpoints
 
 set -uo pipefail

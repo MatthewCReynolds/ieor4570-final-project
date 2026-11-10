@@ -9,6 +9,8 @@
 # Add --yes to skip the confirmation question. Running a stage again is always
 # safe: finished work is skipped and interrupted work resumes.
 #
+#   RETRY_FAILED=1 cloud/launch.sh full    also give runs that were marked "failed" another go
+#
 # What it does: ships the last git COMMIT to the bucket, then creates the VM
 # (or restarts it if it already exists and is stopped). The VM does the rest
 # and powers itself off when the stage is done.
@@ -114,11 +116,18 @@ cp "$CLOUD_DIR/startup.sh" "$TMP/startup.sh"   # a path without spaces for gclou
 META="install-nvidia-driver=True,mgpt-bucket=$BUCKET,mgpt-prefix=$BUCKET_PREFIX,mgpt-code=$SHA"
 META="$META,mgpt-experiment=$EXP,mgpt-exp-name=$EXP_NAME,mgpt-stage=$ORCH_STAGE,mgpt-needs-gpu=$NEEDS_GPU"
 META="$META,mgpt-usd-per-hour=$RATE,mgpt-max-usd=$CAP,mgpt-keep-alive=${KEEP_ALIVE:-0}"
+# RETRY_FAILED=1: give runs that were marked failed another go. Sent as a fresh token so that it is
+# acted on once, not again at every reboot of the VM.
+RETRY_TOKEN=""
+if [ "${RETRY_FAILED:-0}" = "1" ]; then
+  RETRY_TOKEN="retry-$(date +%s)"
+fi
+META="$META,mgpt-retry-token=$RETRY_TOKEN"
 
 if [ "$STATUS" = "NOT_FOUND" ]; then
   args=(compute instances create "$VM" --zone "$ZONE" --machine-type "$MACHINE"
         --image-family "$FAMILY" --image-project "$IMAGE_PROJECT"
-        --boot-disk-size "${BOOT_DISK_GB}GB" --boot-disk-type "$BOOT_DISK_TYPE"
+        --boot-disk-size "${DISK_GB}GB" --boot-disk-type "$BOOT_DISK_TYPE"
         --provisioning-model "$PROV" --instance-termination-action STOP --max-run-duration "${HOURS}h"
         --maintenance-policy TERMINATE --no-restart-on-failure
         --scopes cloud-platform
@@ -128,7 +137,8 @@ if [ "$STATUS" = "NOT_FOUND" ]; then
   fi
   if ! run gc "${args[@]}"; then
     die "the VM could not be created. Read the gcloud message above; the common ones:
-  - 'Quota ... exceeded'            you do not have GPU quota here yet (docs/RUNBOOK.md, step 4)
+  - 'Quota ...GPUS... exceeded'     you do not have GPU quota here yet (docs/RUNBOOK.md, step 4)
+  - 'Quota SSD_TOTAL_GB exceeded'   not enough disk quota: delete the rehearsal VM (cloud/teardown.sh) or lower BOOT_DISK_GB
   - 'does not have enough resources' / 'ZONE_RESOURCE_POOL_EXHAUSTED'
                                      no capacity in $ZONE right now: try again later, another ZONE,
                                      or PROVISIONING=STANDARD
@@ -136,6 +146,11 @@ if [ "$STATUS" = "NOT_FOUND" ]; then
   fi
 else
   run gc compute instances add-metadata "$VM" --zone "$ZONE" --metadata "$META" --metadata-from-file "startup-script=$TMP/startup.sh"
+  # The per-boot time limit is stored on the VM and re-armed at every start. A VM created by an
+  # earlier stage (gpu-check: 3h) must not carry that short limit into the full run.
+  run gc compute instances set-scheduling "$VM" --zone "$ZONE" --max-run-duration "${HOURS}h" --instance-termination-action STOP \
+    || die "could not set the VM's time limit to ${HOURS}h. Nothing was started.
+  If this keeps failing, delete the VM (cloud/teardown.sh) and launch again: it will be created with the right limit."
   if ! run gc compute instances start "$VM" --zone "$ZONE"; then
     die "the VM could not be started (often: no $PROV capacity in $ZONE right now). Try again in a few minutes.
   Nothing is running and nothing is billing."

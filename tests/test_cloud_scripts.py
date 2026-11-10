@@ -150,12 +150,13 @@ def test_launch_full_creates_the_right_vm_and_ships_the_commit(cloud):
     assert flags["--maintenance-policy"] == "TERMINATE" and flags["--no-restart-on-failure"] is True
     assert flags["--scopes"] == "cloud-platform", "without this the VM cannot write to the bucket"
     assert flags["--image-family"] == "common-cu128-ubuntu-2204-nvidia-570"
-    assert flags["--boot-disk-size"] == "200GB"
+    assert flags["--boot-disk-size"] == "150GB"
     meta = dict(kv.split("=", 1) for kv in flags["--metadata"].split(","))
     assert meta == {
         "install-nvidia-driver": "True", "mgpt-bucket": "my-bucket", "mgpt-prefix": "mgpt", "mgpt-code": sha,
         "mgpt-experiment": "configs/ladder.yaml", "mgpt-exp-name": "ladder", "mgpt-stage": "all",
         "mgpt-needs-gpu": "1", "mgpt-usd-per-hour": "1.50", "mgpt-max-usd": "60", "mgpt-keep-alive": "0",
+        "mgpt-retry-token": "",
     }
     assert flags["--metadata-from-file"].startswith("startup-script=")
     assert "cloud/watch.sh" in out.stdout and "KEEP THIS RUNNING" in out.stdout
@@ -179,6 +180,8 @@ def test_launch_other_stages(cloud, stage, vm, machine, prov, orch_stage, exp_na
     assert (meta["mgpt-stage"], meta["mgpt-exp-name"], meta["mgpt-needs-gpu"]) == (orch_stage, exp_name, needs_gpu)
     if stage in ("rehearsal", "data"):
         assert meta["mgpt-max-usd"] == "3" and meta["mgpt-usd-per-hour"] == "0.30", "CPU stages get their own small budget"
+        assert flags["--boot-disk-size"] == "80GB", "and a smaller disk"
+    assert flags["--max-run-duration"] in ("3h", "4h")
 
 
 @needs_commit
@@ -212,6 +215,24 @@ def test_launch_restarts_a_stopped_vm_with_fresh_metadata(cloud):
     assert vm["status"] == "RUNNING" and f"mgpt-code={head_sha()}" in vm["flags"]["--metadata"]
     assert not note.exists(), "the old 'I turned myself off' note must be cleared or the watcher would stop at once"
     assert not any("instances create" in c for c in cloud.calls())
+    # The VM may have been created by `gpu-check` with a 3-hour limit. Google re-arms the stored limit at
+    # every start, so the full run must overwrite it or it would be cut off every three hours.
+    assert vm["flags"]["--max-run-duration"] == "46h" and vm["flags"]["--instance-termination-action"] == "STOP"
+    calls = cloud.calls()
+    sched = next(i for i, c in enumerate(calls) if "instances set-scheduling mgpt-gpu" in c)
+    start = next(i for i, c in enumerate(calls) if "instances start mgpt-gpu" in c)
+    assert sched < start, "the limit must be set while the VM is still stopped"
+
+
+@needs_commit
+def test_gpu_check_then_full_on_the_same_vm_gets_the_long_time_limit(cloud):
+    assert cloud.run("launch.sh", "gpu-check", "--yes").returncode == 0
+    assert cloud.vm()["flags"]["--max-run-duration"] == "3h"
+    cloud.set_vm("mgpt-gpu", "TERMINATED")  # the gpu-check finished and powered the VM off
+    out = cloud.run("launch.sh", "full", "--yes")
+    assert out.returncode == 0, out.stdout + out.stderr
+    vm = cloud.vm()
+    assert vm["flags"]["--max-run-duration"] == "46h" and "mgpt-stage=all" in vm["flags"]["--metadata"]
 
 
 @needs_commit
@@ -263,6 +284,15 @@ def test_launch_prints_commands_you_could_paste(cloud):
 
 
 @needs_commit
+def test_launch_can_ask_for_failed_runs_to_be_retried_once(cloud):
+    import re
+
+    assert cloud.run("launch.sh", "full", "--yes", RETRY_FAILED="1").returncode == 0
+    meta = dict(kv.split("=", 1) for kv in cloud.vm()["flags"]["--metadata"].split(","))
+    assert re.fullmatch(r"retry-\d{9,}", meta["mgpt-retry-token"]), "a fresh token: honoured once, not at every reboot"
+
+
+@needs_commit
 def test_launch_fails_cleanly_when_no_image_can_be_found(cloud):
     out = cloud.run("launch.sh", "full", "--yes", FAKE_IMAGE_FAMILY="")
     assert out.returncode != 0 and "could not auto-detect a GPU image" in out.stderr and cloud.vm() is None
@@ -298,7 +328,8 @@ def test_doctor_all_green(cloud):
     assert out.returncode == 0 and "All checks passed" in out.stdout
     for expected in ("project my-proj is active", "billing is enabled", "you can write, read and delete",
                      "GPUS_ALL_REGIONS = 1", "PREEMPTIBLE_NVIDIA_A100_GPUS in us-central1 = 1",
-                     "VM image: common-cu128-ubuntu-2204-nvidia-570", "spending guard: $60 at $1.50/h = 40.0 machine-hours"):
+                     "VM image: common-cu128-ubuntu-2204-nvidia-570", "spending guard: $60 at $1.50/h = 40.0 machine-hours",
+                     "disk quota: 500 GB of SSD free in us-central1 (230 GB needed for both VMs)"):
         assert expected in out.stdout, expected
     assert not list((cloud.prefix / "_doctor").glob("*")), "the probe object must be cleaned up"
     assert not any("instances create" in c or "buckets create" in c for c in cloud.calls()), "doctor must change nothing"
@@ -321,6 +352,12 @@ def test_doctor_reports_each_problem_and_how_to_fix_it(cloud, env, expected):
     assert out.returncode == 1, out.stdout
     assert expected in out.stdout and "->" in out.stdout
     assert "All checks passed" not in out.stdout
+
+
+def test_doctor_warns_when_disk_quota_cannot_hold_both_vms(cloud):
+    out = cloud.run("doctor.sh", FAKE_SSD_QUOTA="200")
+    assert out.returncode == 0, "a warning, not a failure: deleting the CPU VM first is a fine way to proceed"
+    assert "[WARN] only 200 GB of SSD disk quota is free" in out.stdout and "cloud/teardown.sh" in out.stdout
 
 
 def test_doctor_checks_the_quota_that_matches_the_provisioning_model(tmp_path, fake_gcloud):
@@ -366,7 +403,7 @@ def test_watch_restarts_a_preempted_vm_and_stops_when_the_vm_says_done(cloud):
     out = cloud.run("watch.sh", WATCH_INTERVAL="1", timeout=120)
     t.join()
     assert out.returncode == 0, out.stdout + out.stderr
-    assert "preempted or interrupted. Restarting it (1/" in out.stdout
+    assert "preempted or interrupted. Restarting it (restart 1 of at most" in out.stdout
     assert "turned itself off on purpose" in out.stdout and "experiment complete" in out.stdout
     assert "cloud/fetch_results.sh" in out.stdout
     assert sum("compute instances start mgpt-gpu" in c for c in cloud.calls()) == 1
@@ -380,11 +417,43 @@ def test_watch_does_not_restart_a_vm_that_stopped_on_purpose(cloud):
     assert not any("instances start" in c for c in cloud.calls())
 
 
-def test_watch_gives_up_after_too_many_restarts(cloud):
+def test_watch_gives_up_when_the_vm_keeps_dying_after_real_restarts(cloud):
     cloud.set_vm("mgpt-gpu", "TERMINATED")
-    out = cloud.run("watch.sh", WATCH_INTERVAL="0", MAX_RESTARTS="3", FAKE_START_ERROR="ZONE_RESOURCE_POOL_EXHAUSTED", timeout=120)
+    out = cloud.run("watch.sh", WATCH_INTERVAL="0", MAX_RESTARTS="3", FAKE_START_NOOP="1", timeout=120)
     assert out.returncode != 0 and "restarted 3 times" in out.stderr
-    assert out.stdout.count("could not start it") == 3
+    assert sum("compute instances start mgpt-gpu" in c for c in cloud.calls()) == 3
+
+
+def test_watch_keeps_trying_through_a_capacity_shortage(cloud):
+    """No spare spot capacity can last hours. Failed starts cost nothing and must not use up the restart limit."""
+    cloud.set_vm("mgpt-gpu", "TERMINATED")
+    note = _exit_note(cloud)
+
+    def capacity_returns_later():
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            if sum("compute instances start mgpt-gpu" in c for c in cloud.calls()) >= 6:
+                note.write_text("Reason: experiment complete: every run finished\n")  # stands in for "it ran and finished"
+                return
+            time.sleep(0.05)
+
+    t = threading.Thread(target=capacity_returns_later)
+    t.start()
+    out = cloud.run("watch.sh", WATCH_INTERVAL="0", MAX_RESTARTS="2", FAKE_START_ERROR="ZONE_RESOURCE_POOL_EXHAUSTED", timeout=120)
+    t.join()
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert out.stdout.count("could not start it") >= 6, "far more attempts than MAX_RESTARTS, and still going"
+    assert "restart 1 of at most 2" in out.stdout and "restart 2 of" not in out.stdout
+
+
+def test_watch_does_not_restart_anything_while_the_bucket_is_unreadable(cloud):
+    """'Cannot read the note' is not 'there is no note'. Restarting a finished GPU VM on a network blip costs money."""
+    cloud.set_vm("mgpt-gpu", "TERMINATED")
+    _exit_note(cloud).write_text("Reason: experiment complete: every run finished\n")
+    out = cloud.run("watch.sh", WATCH_INTERVAL="0", FAKE_GCLOUD_FAIL_MATCH="VM_EXIT.txt", timeout=120)
+    assert out.returncode != 0 and "unreadable for 30 checks" in out.stderr
+    assert out.stdout.count("could not read the bucket") == 30
+    assert not any("instances start" in c for c in cloud.calls())
 
 
 def test_watch_spending_brake_stops_a_vm_that_runs_past_the_budget(tmp_path, fake_gcloud):
@@ -500,6 +569,13 @@ class Vm:
         self.log = tmp_path / "supervisor.log"
         (fake_root / "bucket").mkdir(exist_ok=True)
         self.note = fake_root / "bucket" / "mgpt" / "experiments" / "ladder" / "VM_EXIT.txt"
+        self.system_state("running")
+
+    def system_state(self, state: str) -> None:
+        """What `systemctl is-system-running` answers ('stopping' while the VM shuts down)."""
+        stub = Path(os.environ["PATH"].split(os.pathsep)[0]) / "systemctl"
+        stub.write_text(f"#!/bin/sh\necho {state}\n")
+        stub.chmod(0o755)
 
     def orchestrator_exits(self, *codes: int, sleep: float = 0.0) -> None:
         """Successive invocations exit with these codes (the last one repeats)."""
@@ -546,6 +622,7 @@ def vm(tmp_path, fake_gcloud) -> Vm:
         (10, "all", "at least one run failed"),
         (20, "all", "spending guard"),
         (2, "all", "preflight or configuration check failed"),
+        (30, "all", "gave up: several sessions in a row ended without any progress"),
     ],
 )
 def test_supervisor_terminal_outcomes_leave_a_note_and_do_not_retry(vm, code, stage, phrase):
@@ -569,13 +646,11 @@ def test_supervisor_gives_up_after_repeated_crashes(vm):
     vm.orchestrator_exits(1)
     assert vm.run().returncode == 0
     assert vm.n_calls() == 4
-    assert "crashed 4 times in a row" in vm.note.read_text()
+    assert "failed 4 times in a row" in vm.note.read_text()
 
 
-def test_supervisor_on_sigterm_waits_for_training_and_leaves_no_note(vm):
-    """Preemption: the supervisor must exit quietly so the next boot simply continues."""
-    vm.orchestrator_exits(0, sleep=30)
-    proc = subprocess.Popen(["bash", str(CLOUD / "supervisor.sh")], env=vm.env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def _sigterm_supervisor_mid_run(vm: Vm, **env) -> str:
+    proc = subprocess.Popen(["bash", str(CLOUD / "supervisor.sh")], env=vm.env(**env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     deadline = time.monotonic() + 30
     while vm.n_calls() == 0 and time.monotonic() < deadline:
         time.sleep(0.05)
@@ -583,7 +658,241 @@ def test_supervisor_on_sigterm_waits_for_training_and_leaves_no_note(vm):
     proc.send_signal(signal.SIGTERM)
     proc.communicate(timeout=30)
     assert proc.returncode == 0
-    log = vm.log.read_text()
+    return vm.log.read_text()
+
+
+def test_supervisor_on_sigterm_waits_for_training_and_leaves_no_note(vm):
+    """Preemption: the supervisor must exit quietly so the next boot simply continues."""
+    vm.orchestrator_exits(0, sleep=30)
+    vm.system_state("stopping")
+    log = _sigterm_supervisor_mid_run(vm)
     assert "stop signal received" in log and "The next boot continues automatically" in log
     assert not vm.note.exists(), "a preempted VM must NOT say it stopped on purpose, or the watcher would not restart it"
     assert vm.n_calls() == 1
+
+
+def test_supervisor_stopped_by_hand_says_the_vm_is_still_billing(vm):
+    vm.orchestrator_exits(0, sleep=30)
+    vm.system_state("running")  # SIGTERM, but the machine is not shutting down: `systemctl stop mgpt`
+    log = _sigterm_supervisor_mid_run(vm)
+    assert "NOT shutting down" in log and "STILL RUNNING AND BILLING" in log
+    assert not vm.note.exists() and vm.n_calls() == 1
+
+
+def test_supervisor_does_not_start_a_new_attempt_after_a_stop_arrives_between_attempts(vm):
+    """A stop signal during the pause between retries must end the loop, not launch another orchestrator
+    that would then be killed without ever being told to save."""
+    vm.orchestrator_exits(1)  # crashes at once, then the supervisor pauses before retrying
+    vm.system_state("stopping")
+    proc = subprocess.Popen(["bash", str(CLOUD / "supervisor.sh")], env=vm.env(MGPT_SUPERVISOR_RETRY_SLEEP="20"),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    deadline = time.monotonic() + 30
+    while "unexpected exit; restart 1/4" not in (vm.log.read_text() if vm.log.exists() else "") and time.monotonic() < deadline:
+        time.sleep(0.05)
+    t0 = time.monotonic()
+    proc.send_signal(signal.SIGTERM)
+    proc.communicate(timeout=30)
+    assert proc.returncode == 0
+    assert time.monotonic() - t0 < 10, "the pause must be interruptible"
+    assert vm.n_calls() == 1, "no second orchestrator may be started once a stop has arrived"
+    assert not vm.note.exists()
+
+
+def test_supervisor_retries_the_note_upload(vm, fake_gcloud):
+    vm.orchestrator_exits(0)
+    out = vm.run(FAKE_GCLOUD_FAIL_FIRST="2")
+    assert out.returncode == 0
+    assert "experiment complete" in vm.note.read_text()
+    assert vm.log.read_text().count("could not upload VM_EXIT.txt") == 2
+
+
+# ---------------------------------------------------------------------------
+# startup.sh (what the VM runs on every boot), with stand-ins for everything it calls
+# ---------------------------------------------------------------------------
+
+
+class Boot:
+    """A pretend VM boot: stub curl (metadata), uv, nvidia-smi, systemd-run, systemctl, shutdown; fake gcloud."""
+
+    SHA = "abc123def456"
+
+    def __init__(self, tmp_path: Path, fake_root: Path):
+        self.tmp, self.fake_root = tmp_path, fake_root
+        self.root = tmp_path / "opt mgpt"  # a space on purpose
+        self.bin = tmp_path / "stubs"
+        self.bin.mkdir()
+        self.record = tmp_path / "record"
+        self.record.mkdir()
+        self.meta = {
+            "mgpt-bucket": "bucket", "mgpt-prefix": "mgpt", "mgpt-code": self.SHA,
+            "mgpt-experiment": "configs/ladder.yaml", "mgpt-exp-name": "ladder", "mgpt-stage": "all",
+            "mgpt-needs-gpu": "0", "mgpt-usd-per-hour": "1.5", "mgpt-max-usd": "60", "mgpt-keep-alive": "0",
+        }
+        (fake_root / "bucket").mkdir(exist_ok=True)
+        self.note = fake_root / "bucket" / "mgpt" / "experiments" / "ladder" / "VM_EXIT.txt"
+        gcloud = Path(os.environ["PATH"].split(os.pathsep)[0]) / "gcloud"  # the fake, from the fixture
+        self._stub("gcloud", f'exec "{gcloud}" "$@"')
+        # Metadata server: the last path component of the URL is the attribute name.
+        self._stub("curl", f'''
+url=""; for a in "$@"; do url="$a"; done
+f="{self.record}/meta/${{url##*/}}"
+[ -f "$f" ] && cat "$f" || exit 22''')
+        # `uv sync` creates the venv; its python reports torch/CUDA according to the test's wishes.
+        self._stub("uv", f'''
+echo "uv $*" >> "{self.record}/uv.log"
+[ -f "{self.record}/uv-fails" ] && exit 1
+if [ "$1" = "sync" ]; then
+  mkdir -p .venv/bin
+  printf '#!/bin/bash\\ncase "$*" in *cuda*) [ -f "{self.record}/no-cuda" ] && exit 1 ;; esac\\nexit 0\\n' > .venv/bin/python
+  chmod +x .venv/bin/python
+fi''')
+        self._stub("nvidia-smi", f'[ -f "{self.record}/no-gpu" ] && exit 9; echo "A100, 40960 MiB, 570.0"')
+        self._stub("systemd-run", f'''
+echo call >> "{self.record}/systemd-run.calls"
+case "$*" in *OOMPolicy*) [ -f "{self.record}/old-systemd" ] && {{ echo "Unknown assignment: OOMPolicy=continue" >&2; exit 1; }} ;; esac
+printf "%s\\n" "$@" > "{self.record}/systemd-run.args"''')
+        self._stub("systemctl", f'echo "$*" >> "{self.record}/systemctl.log"; case "$1" in is-active) [ -f "{self.record}/unit-active" ] && exit 0 || exit 3 ;; esac; exit 0')
+        self._stub("shutdown", f'echo "$*" >> "{self.record}/shutdown.log"')
+        self.write_meta()
+
+    def _stub(self, name: str, body: str) -> None:
+        path = self.bin / name
+        path.write_text("#!/bin/bash\n" + body.strip() + "\n")
+        path.chmod(0o755)
+
+    def write_meta(self) -> None:
+        d = self.record / "meta"
+        if d.exists():
+            for f in d.iterdir():
+                f.unlink()
+        d.mkdir(exist_ok=True)
+        for k, v in self.meta.items():
+            (d / k).write_text(v)
+
+    def flag(self, name: str, on: bool = True) -> None:
+        f = self.record / name
+        f.touch() if on else f.unlink(missing_ok=True)
+
+    def put_code(self, files: dict[str, str] | None = None) -> None:
+        files = files if files is not None else {"configs/ladder.yaml": "name: ladder\n", "cloud/supervisor.sh": "#!/bin/bash\n"}
+        src = self.tmp / "src"
+        for rel, text in files.items():
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text(text)
+        dest = self.fake_root / "bucket" / "mgpt" / "code"
+        dest.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(dest / f"{self.SHA}.tar.gz", "w:gz") as tar:
+            for rel in files:
+                tar.add(src / rel, arcname=rel)
+
+    def run(self, timeout: float = 120) -> subprocess.CompletedProcess:
+        env = dict(os.environ, MGPT_TEST_ROOT=str(self.root), MGPT_TEST_BIN=str(self.bin), MGPT_TEST_HOME=str(self.tmp),
+                   MGPT_TEST_LOG=str(self.tmp / "startup.log"), MGPT_TEST_GPU_TRIES="3")
+        return subprocess.run(["bash", str(CLOUD / "startup.sh")], env=env, capture_output=True, text=True, timeout=timeout)
+
+    def read(self, name: str) -> str:
+        f = self.record / name
+        return f.read_text() if f.exists() else ""
+
+    @property
+    def code_dir(self) -> Path:
+        return self.root / f"code-{self.SHA}"
+
+
+@pytest.fixture
+def boot(tmp_path, fake_gcloud) -> Boot:
+    return Boot(tmp_path, fake_gcloud)
+
+
+def test_startup_happy_path_installs_once_and_hands_over_to_systemd(boot):
+    boot.put_code()
+    out = boot.run()
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert (boot.code_dir / "configs" / "ladder.yaml").exists() and (boot.code_dir / "cloud" / "supervisor.sh").exists()
+    assert boot.read("uv.log").count("uv sync --frozen --no-dev") == 1
+    args = boot.read("systemd-run.args").splitlines()
+    assert "--unit=mgpt" in args and "--property=KillMode=control-group" in args and "--property=TimeoutStopSec=28" in args
+    for prop in ("OOMPolicy=continue", "Restart=on-failure", "After=network-online.target"):
+        assert f"--property={prop}" in args, prop
+    for expected in ("--setenv=MGPT_MIRROR=gs://bucket/mgpt", "--setenv=MGPT_EXPERIMENT=configs/ladder.yaml",
+                     "--setenv=MGPT_EXP_NAME=ladder", "--setenv=MGPT_STAGE=all", f"--setenv=MGPT_CODE_VERSION={boot.SHA}",
+                     "--setenv=MGPT_USD_PER_HOUR=1.5", "--setenv=MGPT_MAX_USD=60", f"--setenv=MGPT_ROOT={boot.root}",
+                     f"--setenv=MGPT_CODE_DIR={boot.code_dir}"):
+        assert expected in args, expected
+    assert args[-2:] == ["/bin/bash", str(boot.code_dir / "cloud" / "supervisor.sh")]
+    assert not boot.note.exists() and not boot.read("shutdown.log")
+    assert "startup complete" in out.stdout
+
+    # Second boot (after a preemption): nothing is downloaded or installed again; the supervisor is started again.
+    (boot.fake_root / "bucket" / "mgpt" / "code" / f"{boot.SHA}.tar.gz").unlink()  # would fail if it tried to re-fetch
+    (boot.record / "systemd-run.args").unlink()
+    out = boot.run()
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert boot.read("uv.log").count("uv sync") == 1
+    assert "--unit=mgpt" in boot.read("systemd-run.args")
+
+
+def test_startup_falls_back_to_basic_systemd_options_on_an_old_systemd(boot):
+    boot.put_code()
+    boot.flag("old-systemd")
+    out = boot.run()
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "refused the extended options" in out.stdout
+    args = boot.read("systemd-run.args").splitlines()
+    assert "--unit=mgpt" in args and "--property=KillMode=control-group" in args
+    assert not any("OOMPolicy" in a or "Restart=" in a for a in args)
+    assert boot.read("systemd-run.calls").count("call") == 2 and not boot.read("shutdown.log")
+
+
+def test_startup_does_nothing_on_a_vm_without_our_metadata(boot):
+    boot.meta = {}
+    boot.write_meta()
+    out = boot.run()
+    assert out.returncode == 0 and "nothing to do" in out.stdout
+    assert not boot.read("systemd-run.args") and not boot.read("shutdown.log")
+
+
+def test_startup_does_not_start_a_second_supervisor(boot):
+    boot.put_code()
+    boot.flag("unit-active")
+    out = boot.run()
+    assert out.returncode == 0 and "already running" in out.stdout and not boot.read("systemd-run.args")
+
+
+@pytest.mark.parametrize(
+    "scenario,reason",
+    [
+        ("no-code", "could not download gs://bucket/mgpt/code/abc123def456.tar.gz"),
+        ("no-experiment-file", "experiment file configs/ladder.yaml is not in the code archive"),
+        ("uv-fails", "uv sync failed"),
+        ("no-gpu", "no working NVIDIA driver"),
+        ("no-cuda", "PyTorch cannot use the GPU"),
+    ],
+)
+def test_startup_failures_leave_a_note_and_power_off_instead_of_billing(boot, scenario, reason):
+    if scenario == "no-experiment-file":
+        boot.put_code({"cloud/supervisor.sh": "#!/bin/bash\n"})
+    elif scenario != "no-code":
+        boot.put_code()
+    if scenario in ("no-gpu", "no-cuda"):
+        boot.meta["mgpt-needs-gpu"] = "1"
+        boot.write_meta()
+    if scenario in ("uv-fails", "no-gpu", "no-cuda"):
+        boot.flag(scenario)
+    out = boot.run()
+    assert out.returncode == 1, out.stdout + out.stderr
+    fatal = next(ln for ln in out.stdout.splitlines() if "FATAL:" in ln)
+    assert reason in fatal
+    note = boot.note.read_text()
+    assert reason in note and "turned itself off during startup" in note and "last lines of the startup log" in note
+    assert "-h +1" in boot.read("shutdown.log"), "a VM that cannot start the experiment must power itself off"
+    assert not boot.read("systemd-run.args"), "and must not start training"
+
+
+def test_startup_with_a_working_gpu(boot):
+    boot.put_code()
+    boot.meta["mgpt-needs-gpu"] = "1"
+    boot.write_meta()
+    out = boot.run()
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "A100, 40960 MiB" in out.stdout and "--unit=mgpt" in boot.read("systemd-run.args")

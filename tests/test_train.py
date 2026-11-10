@@ -27,6 +27,7 @@ from mgpt.utils import (
     EXIT_CONFIG,
     EXIT_FAILURE,
     EXIT_HANG,
+    EXIT_MIRROR_DOWN,
     EXIT_NONFINITE,
     EXIT_OK,
     EXIT_PREEMPTED,
@@ -346,6 +347,17 @@ def test_fresh_machine_restores_from_mirror(reference, tmp_path, monkeypatch):
     assert vm2.train_inproc(mirror=str(mirror_dir), monkeypatch=monkeypatch) == EXIT_OK
     assert "RESUMED from directory mirror" in vm2.log() and "at step 17/40" in vm2.log()
     assert_identical(reference.final_state(), vm2.final_state())
+    # The run's HISTORY must survive the change of machine too. The metrics file and the log are
+    # mirrored whole, so a new machine that simply started fresh ones would wipe everything before
+    # the resume point from the bucket -- and the learning curve with it.
+    for where in (vm2.run_dir(), run_key):
+        clean = dedupe_metrics(read_jsonl(where / "metrics.jsonl"))
+        assert [m["step"] for m in clean if m["kind"] == "val"] == [0, 10, 20, 30, 40], where
+        assert [m["step"] for m in clean if m["kind"] == "train"] == list(range(1, 41)), where
+        log = (where / "train.log").read_text()
+        assert log.count("run 'base' of experiment 't'") == 2, "both sessions, the old machine's and the new one's"
+    assert "restored earlier metrics.jsonl and train.log" in vm2.log()
+    assert_same_metrics(reference, vm2)
     # The finished run is fully on the mirror too.
     assert json.loads((run_key / "result.json").read_text())["status"] == "complete"
     assert json.loads((run_key / "checkpoints" / "INDEX.json").read_text())["checkpoints"][-1]["step"] == 40
@@ -521,9 +533,24 @@ def test_real_runs_refuse_to_start_blind_when_the_mirror_is_down(env, fake_gclou
     exp["orchestration"] = {"require_mirror": True}
     env.write(exp)
     out = env.train(mirror="gs://bucket/exp", extra_env={"FAKE_GCLOUD_FAIL_MATCH": "storage"})
-    assert out.returncode == EXIT_FAILURE
-    assert "Refusing to start from scratch" in read_json(env.run_dir() / "last_failure.json")["error"]
+    # Its own exit code: an outage, not a fault of this run. The run queue waits it out instead of
+    # counting it, so one bad half-hour of cloud storage cannot mark every remaining run as failed.
+    assert out.returncode == EXIT_MIRROR_DOWN
+    assert "NOT STARTED" in env.log() and "starting new ones here would replace that history" in env.log()
     assert not list_checkpoints(env.run_dir() / "checkpoints")
+    assert not (env.run_dir() / "status.json").exists() and not (env.run_dir() / "last_failure.json").exists()
+
+
+def test_mirror_down_with_a_local_checkpoint_carries_on_from_it(reference, env, fake_gcloud, monkeypatch):
+    """With progress on this disk there is nothing to guess: train on, and say the mirror is down."""
+    exp = experiment_dict()
+    exp["orchestration"] = {"require_mirror": True}
+    env.write(exp)
+    assert env.train(mirror="gs://bucket/exp", fault="stop@17").returncode == EXIT_PREEMPTED
+    out = env.train(mirror="gs://bucket/exp", extra_env={"FAKE_GCLOUD_FAIL_MATCH": "storage"})
+    assert out.returncode == EXIT_OK, out.stdout + out.stderr
+    assert "mirror unavailable while restoring" in env.log()
+    assert_identical(reference.final_state(), env.final_state())
 
 
 def test_full_run_through_fake_gcs(reference, tmp_path, fake_gcloud, monkeypatch):
@@ -550,6 +577,39 @@ def test_compile_falls_back_gracefully_or_works(reference, env):
     assert out.returncode == EXIT_OK, out.stdout + out.stderr
     assert env.result()["compiled"] or "FALLING BACK TO UNCOMPILED" in env.log()
     assert env.result()["val_loss"] == pytest.approx(reference.result()["val_loss"], abs=2e-3)
+
+
+def test_a_dry_run_leaves_a_half_finished_runs_records_alone(env, monkeypatch):
+    """The preflight dry-runs every unfinished run at each boot. It must not stamp 'step 0' over the
+    status of a run that is 40% done (the status feeds the cost projection and the crash-loop guard)."""
+    assert env.train_inproc(fault="stop@17", monkeypatch=monkeypatch) == EXIT_PREEMPTED
+    before = {name: (env.run_dir() / name).read_bytes() for name in ("status.json", "metrics.jsonl")}
+    assert env.status()["step"] == 17 and env.status()["last_checkpoint_step"] == 17
+    out = env.train(args=("--benchmark", "4"))
+    assert out.returncode == EXIT_OK, out.stdout + out.stderr
+    assert {name: (env.run_dir() / name).read_bytes() for name in before} == before
+    assert not (env.run_dir() / "last_failure.json").exists()
+
+
+def test_a_failed_dry_run_leaves_no_failure_record(env):
+    out = env.train(args=("--benchmark", "4"), fault="benchcrash@0")
+    assert out.returncode == EXIT_FAILURE
+    assert not (env.run_dir() / "last_failure.json").exists() and not (env.run_dir() / "status.json").exists()
+
+
+def test_stop_signal_during_startup_exits_at_once_and_changes_nothing(env, monkeypatch):
+    """A preemption can arrive while the trainer is still loading. It must leave promptly (the VM has
+    30 seconds) and must not overwrite what the run's records say about its real progress."""
+    assert env.train_inproc(fault="stop@17", monkeypatch=monkeypatch) == EXIT_PREEMPTED
+    before = (env.run_dir() / "status.json").read_bytes()
+    trainer = Trainer(env.exp, env.exp.get_run("base"), env.paths, NullMirror())
+    trainer.stop.requested = True  # the signal is already pending when start-up begins
+    t0 = time.monotonic()
+    assert trainer.execute() == EXIT_PREEMPTED
+    assert time.monotonic() - t0 < 5
+    assert "during start-up, before anything was changed" in env.log()
+    assert (env.run_dir() / "status.json").read_bytes() == before
+    assert [s for s, _ in list_checkpoints(env.run_dir() / "checkpoints")] == [15, 17]
 
 
 # ---------------------------------------------------------------------------

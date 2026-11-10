@@ -59,8 +59,11 @@ def _curve(run_dir: Path) -> list[dict]:
 def loss_at_time(curve: list[dict], t: float) -> float | None:
     """Validation loss after ``t`` seconds of training, linearly interpolated between evals."""
     pts = sorted((float(r["train_time_s"]), float(r["val_loss"])) for r in curve)
-    if not pts or t < pts[0][0] or t > pts[-1][0]:
+    # Times are stored rounded in more than one place, so "the end of this run" can land a hair
+    # outside its own curve. Within a second of either end counts as that end.
+    if not pts or t < pts[0][0] - 1.0 or t > pts[-1][0] + 1.0:
         return None
+    t = min(max(t, pts[0][0]), pts[-1][0])
     for (t0, l0), (t1, l1) in zip(pts, pts[1:]):
         if t0 <= t <= t1:
             return l0 if t1 == t0 else l0 + (l1 - l0) * (t - t0) / (t1 - t0)

@@ -32,8 +32,10 @@ EXIT_FAILURE = 1  # unexpected error; worth retrying a bounded number of times
 EXIT_CONFIG = 2  # bad configuration; retrying cannot help
 EXIT_HANG = 3  # watchdog saw no progress and killed the process
 EXIT_NONFINITE = 4  # loss or gradient became NaN/inf
+EXIT_MIRROR_DOWN = 6  # the mirror is unreachable and starting blind would risk overwriting progress; nothing was trained
 EXIT_DONE_WITH_FAILURES = 10  # experiment finished but at least one run failed
 EXIT_BUDGET = 20  # stopped by the spending guard
+EXIT_FATAL = 30  # gave up: sessions kept dying without making progress; a human has to look
 EXIT_PREEMPTED = 75  # stopped by SIGTERM/SIGINT after saving a checkpoint
 
 

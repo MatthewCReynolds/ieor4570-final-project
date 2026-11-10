@@ -39,7 +39,8 @@ defaults:
   train:
     max_tokens: 2000000000     # <- the fixed budget per run (7,630 steps of 262,144 tokens)
     batch_size: 256            # sequences per optimizer step
-    micro_batch_size: 64       # memory knob only; halved automatically on out-of-memory
+    micro_batch_size: 32       # memory knob only (8 passes per step). 64 x 1024 x 50257 logits will not fit
+                               # in 40 GB; if 32 does not fit either it is halved automatically
     seq_len: 1024
     max_lr: 0.0006
     min_lr_ratio: 0.1

@@ -83,6 +83,52 @@ having written them first.
 8. *A wrong test, not a wrong model.* A sanity check assumed GPT-2 small continues "The capital of France
    is" with " Paris". It says " the". The check now compares against the reference model's ranking.
 
+**Independent review.** After the suite was green, two reviewers who had not written the code read it
+cold: one the cloud scripts, one the Python failure paths and the model maths. Both were asked for defects
+with a concrete failure scenario, not opinions. The model maths came back clean (RoPE, MLA against the
+paper's equations, MoE dispatch against a dense reference, initialisation, autocast). Every real finding
+was in restart and failure handling, i.e. exactly where the author's own tests share the author's blind
+spots. All are fixed and now have tests. The ones worth remembering:
+
+- *A time limit that silently carried over.* The GPU check created the VM with a 3-hour limit; the full run
+  restarts the same VM, and Google re-arms the stored limit at every start. The full run would have been
+  cut off every three hours, looking like preemptions. The launcher now resets the limit on restart.
+- *A replacement machine erased the interrupted run's history.* Checkpoints were restored from the bucket,
+  but the metrics file and logs were started fresh and then mirrored over the old ones: the learning curve
+  before the resume point would have been gone. History is now fetched before anything is written.
+- *The cost projection charged finished work again at every restart*, and the dry run was stamping "step 0"
+  over a half-finished run's status. Near the end of the budget, a restart could have failed its own
+  preflight. Fixed both; the projection now only counts what is left.
+- *"Sessions without progress in a row" was not in a row.* The counter only reset in one code path, so a
+  few unlucky hard kills spread over a whole experiment would have added up to "fatal", and "fatal" could
+  not be cleared from the laptop. It now resets on any progress, and relaunching clears it.
+- *A storage outage at the wrong moment would have failed the whole queue.* Every run starts with no
+  checkpoint, so "mirror unreachable, refusing to start blind" hit each run in turn and marked them all
+  failed within minutes. It is now a wait-and-retry that is not counted against the run.
+- *A blank experiment record could overwrite the real one* after a single failed read on a fresh machine,
+  resetting the spending guard's memory of what had been spent. A failed read is no longer "no record".
+- *Cost was priced per boot, not per price.* Harmless in production, but it meant a test passed on macOS
+  and would have failed on Linux. Billing now starts a new segment whenever the boot or the price changes.
+- *The watcher gave up after 80 minutes of "no capacity"*, although the runbook promised it would keep
+  trying. Failed starts no longer count towards its restart limit.
+- *A piped installer hid a failed download* (`curl | sh` reports success when curl fails).
+
+What this says about method: the fault-injection suite was good at "does resume give the same weights" and
+blind to "does the bookkeeping around the weights survive a change of machine". The second kind is now
+tested the same way (kill the machine, throw the disk away, compare what is in the bucket afterwards).
+
+**Predictions about the GPU, to be confirmed or corrected at the GPU check.** Reasoned, not measured.
+
+- *Memory.* The output logits are 1024 x 50,257 numbers per sequence. With bf16 activations and a float32
+  loss, a micro-batch of 64 sequences works out to well over 40 GB, so the default is 32 (eight passes per
+  optimizer step). If even that is wrong, the trainer halves it by itself and the preflight says so.
+- *MLA may run on a slower attention kernel.* Its queries and keys are 96 wide per head and its values 64.
+  PyTorch's fastest fused attention path wants all three the same width, so MLA will probably take the
+  other fused path, or in the worst case the plain one that materialises the full attention matrix (much
+  more memory, noticeably slower). The dry run's tokens/s and peak memory for `r4-mla` will show which.
+  This matters for the equal-compute-time comparison: a slowdown here is partly PyTorch's kernel coverage,
+  not the idea.
+
 **Working notes.**
 
 - The test-suite takes about five minutes because the fault tests launch real training subprocesses. The

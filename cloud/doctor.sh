@@ -115,6 +115,18 @@ else
   note "do not know which quota governs $GPU_MACHINE_TYPE" "check IAM & Admin -> Quotas for your GPU type in $REGION"
 fi
 
+ssd=$(gc compute regions describe "$REGION" --format=json 2>/dev/null | quota_from_json SSD_TOTAL_GB 2>/dev/null || true)
+if [ -n "$ssd" ]; then
+  free=$(printf '%s\n' "$ssd" | awk '{ printf "%d", $1 - $2 }')
+  need=$(awk -v a="$BOOT_DISK_GB" -v b="$CPU_BOOT_DISK_GB" 'BEGIN { printf "%d", a + b }')
+  if [ "$free" -lt "$need" ]; then
+    note "only $free GB of SSD disk quota is free in $REGION; the GPU VM and the CPU VM together need $need GB" \
+      "delete the CPU VM (cloud/teardown.sh) before creating the GPU VM, or lower BOOT_DISK_GB / CPU_BOOT_DISK_GB"
+  else
+    ok "disk quota: $free GB of SSD free in $REGION ($need GB needed for both VMs)"
+  fi
+fi
+
 if fam=$(resolve_image_family 2>&1); then
   ok "VM image: $fam (from $IMAGE_PROJECT)"
 else

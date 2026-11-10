@@ -73,6 +73,7 @@ from mgpt.utils import (
     EXIT_CONFIG,
     EXIT_FAILURE,
     EXIT_HANG,
+    EXIT_MIRROR_DOWN,
     EXIT_NONFINITE,
     EXIT_OK,
     EXIT_PREEMPTED,
@@ -100,6 +101,13 @@ class NonFiniteError(RuntimeError):
 
 class RunLockedError(RuntimeError):
     """Another process is already training this run."""
+
+
+class MirrorUnavailable(RuntimeError):
+    """The mirror cannot be reached, and going ahead without it could overwrite progress stored there.
+
+    Nothing has been trained when this is raised. It is an outage, not a fault of the run.
+    """
 
 
 # --------------------------------------------------------------------------
@@ -219,6 +227,11 @@ class Watchdog:
         while not self._stop.wait(min(5.0, max(0.05, self.timeout_s / 4))):
             idle = time.monotonic() - self._last
             if idle > self.timeout_s:
+                # If the hang IS the filesystem, writing the report below would hang too. This
+                # second timer exits regardless, half a minute from now.
+                hard = threading.Timer(30.0, os._exit, args=(EXIT_HANG,))
+                hard.daemon = True
+                hard.start()
                 try:
                     with open(self.log_path, "a", encoding="utf-8") as f:
                         f.write(f"\n{utc_now()} CRITICAL watchdog: no progress for {idle:.0f}s during "
@@ -276,7 +289,7 @@ class RunLock:
 class FaultInjector:
     """Deliberate failures for the test-suite and for rehearsals. Inert unless MGPT_FAULT is set.
 
-        MGPT_FAULT=<kind>@<step>     kind: crash | nan | hang | stop | kill | oom | slow | benchcrash
+        MGPT_FAULT=<kind>@<step>     kind: crash | nan | hang | stop | kill | oom | slow | benchcrash | mirrordown
         MGPT_FAULT_RUN=<run name>    only fire in this run (optional)
         MGPT_FAULT_MARKER=<path>     fire at most once ever: the file is created on firing (optional)
 
@@ -323,7 +336,13 @@ class Trainer:
         self.metrics_path = self.run_dir / "metrics.jsonl"
         self.log_path = self.run_dir / "train.log"
         self.run_dir.mkdir(parents=True, exist_ok=True)
+        # Until real training starts this process must not write status or mirror anything: a dry run
+        # (or a refused second trainer) would otherwise stamp "step 0" over a half-finished run's record.
+        self._owns_run = False
+        history_note = self._fetch_history()
         self.log = setup_logging(self.log_path)
+        if history_note:
+            self.log.info("%s", history_note)
         self.session = f"{utc_now()}-{os.getpid()}"
         self.stop = StopFlag()
         self.faults = FaultInjector(run.name)
@@ -341,6 +360,7 @@ class Trainer:
         self.last_val_loss: float | None = None
         self.ema_loss: float | None = None
         self.micro_bs = self.cfg.micro_batch_size
+        self.compiled_sessions: list[bool] = []  # one entry per session: did it run compiled throughout?
         self.resumed_from: str | None = None
 
         # Session state.
@@ -352,6 +372,7 @@ class Trainer:
         self._last_ckpt_time = time.monotonic()
         self._last_ckpt_step = -1
         self._last_ckpt_utc: str | None = None
+        self._last_ckpt_seconds: float | None = None  # how long the last save took
         self._ckpt_failures = 0
         self._last_small_sync = 0.0
         self._recent: collections.deque = collections.deque(maxlen=20)
@@ -359,12 +380,33 @@ class Trainer:
         self._last_grad_norm = 0.0
         self._last_aux = 0.0
 
+    def _fetch_history(self) -> str | None:
+        """On a machine that has never seen this run, bring its metrics and log over from the mirror.
+
+        Both files are mirrored whole. Without this, a replacement machine would start new ones and
+        the next upload would replace the earlier history in the bucket (the learning curve up to
+        the resume point would be gone for good). Returns a line for the log, if there is news.
+        """
+        self._history_error: str | None = None
+        marker = self.run_dir / ".history_checked"
+        if not self.mirror.enabled or marker.exists() or self.metrics_path.exists():
+            return None
+        try:
+            got = [name for name in ("metrics.jsonl", "train.log")
+                   if self.mirror.download(f"{self.run_key}/{name}", self.run_dir / name)]
+        except MirrorError as e:
+            self._history_error = str(e)
+            return None
+        marker.touch()
+        return f"restored earlier {' and '.join(got)} from {self.mirror.description}" if got else None
+
     # --- lifecycle ----------------------------------------------------------
 
     def execute(self, benchmark_micro_steps: int = 0) -> int:
         """Run to completion (or to a clean stop). Returns a process exit code."""
         self.stop.install()
         _die_with_parent()
+        self._benchmarking = benchmark_micro_steps > 0
         try:
             with RunLock(self.run_dir):
                 if benchmark_micro_steps > 0:
@@ -376,16 +418,28 @@ class Trainer:
                     return EXIT_OK
                 self.watchdog.start()
                 self._setup()
+                self._stop_if_asked()
                 self._restore()
+                # Only now -- knowing where this run really stands -- may this process write its status.
+                self._owns_run = True
+                self._stop_if_asked()
                 self._prepare_model()
                 self._loop()
                 self._finalize()
             return EXIT_OK
         except StopRequested:
-            self.log.warning("stopped by %s at step %d/%d -- state saved, resume by running the same command",
-                             self.stop.signal_name or "request", self.step, self.cfg.max_steps)
+            if self._owns_run:
+                self.log.warning("stopped by %s at step %d/%d -- state saved, resume by running the same command",
+                                 self.stop.signal_name or "request", self.step, self.cfg.max_steps)
+            else:
+                self.log.warning("stopped by %s during start-up, before anything was changed",
+                                 self.stop.signal_name or "request")
             self._set_state("stopped")
             return EXIT_PREEMPTED
+        except MirrorUnavailable as e:
+            self.log.error("NOT STARTED: %s", e)
+            self._owns_run = False  # nothing happened here; leave the run's records exactly as they were
+            return EXIT_MIRROR_DOWN
         except ConfigError as e:
             self._record_failure("config", e)
             return EXIT_CONFIG
@@ -401,15 +455,24 @@ class Trainer:
         finally:
             self.watchdog.stop()
             self._sync_small()
-            self.bg.close(timeout=20.0 if self.stop.requested else 300.0)
+            self.bg.close(timeout=4.0 if self.stop.requested else 300.0)
             # One last local heartbeat, so the status file on disk reflects how the mirror work ended.
             self._write_status(error=self._last_error)
             self.stop.uninstall()
+
+    def _stop_if_asked(self) -> None:
+        """Honour a stop signal that arrived during start-up. Nothing has changed yet, so there is
+        nothing to save -- but exiting now, rather than after a minute of compiling, is what lets a
+        preempted VM shut down inside its 30 seconds."""
+        if self.stop.requested:
+            raise StopRequested
 
     def _record_failure(self, kind: str, exc: BaseException) -> None:
         tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
         self.log.error("RUN FAILED (%s) at step %d: %s: %s", kind, self.step, type(exc).__name__, exc)
         self.log.error("%s", tb)
+        if getattr(self, "_benchmarking", False):
+            return  # a failed dry run is reported by the preflight; it must leave no trace in the run's records
         fail_dir = self.run_dir / "failures"
         fail_dir.mkdir(parents=True, exist_ok=True)
         record = {"kind": kind, "step": self.step, "error": f"{type(exc).__name__}: {exc}", "traceback": tb,
@@ -476,6 +539,15 @@ class Trainer:
 
     def _restore(self) -> None:
         """Pick up the newest valid checkpoint from local disk or the mirror, whichever is further along."""
+        if self.faults.fires("mirrordown", 0):
+            raise MirrorUnavailable("injected mirror outage")
+        if self._history_error is not None:
+            if self.require_mirror:
+                raise MirrorUnavailable(
+                    f"could not check the mirror for this run's earlier metrics and log ({self._history_error}); "
+                    f"starting new ones here would replace that history in the bucket"
+                )
+            self.log.warning("could not fetch earlier metrics/log from the mirror: %s", self._history_error)
         clean_stale_tmp(self.ckpt_dir)
         state, path = load_latest_valid(self.ckpt_dir, "cpu", self.log)
         local_step = int(state["step"]) if state is not None else -1
@@ -492,7 +564,7 @@ class Trainer:
                     source = self.mirror.description
             except (MirrorError, CheckpointError) as e:
                 if state is None and self.require_mirror:
-                    raise MirrorError(
+                    raise MirrorUnavailable(
                         f"cannot reach the mirror and there is no local checkpoint, so it is impossible to know "
                         f"whether this run has earlier progress. Refusing to start from scratch. ({e})"
                     ) from e
@@ -521,6 +593,7 @@ class Trainer:
         self.last_val_loss = state.get("last_val_loss")
         self.ema_loss = state.get("ema_loss")
         self.micro_bs = min(self.micro_bs, int(state.get("micro_batch_size", self.micro_bs)))
+        self.compiled_sessions = [bool(c) for c in state.get("compiled_sessions", [])]
         self._last_ckpt_step = self.step
         self.resumed_from = f"step {self.step} ({source})"
         self.log.info("RESUMED from %s at step %d/%d (%.1f%%), %s of training already done",
@@ -541,6 +614,7 @@ class Trainer:
         self.model.train()
         while True:
             self.watchdog.kick("warmup")
+            self._stop_if_asked()
             try:
                 x, y = self.data.train_batch(self.step, self.micro_bs, self.cfg.seq_len, self.cfg.seed)
                 x, y = x.to(self.device), y.to(self.device)
@@ -559,6 +633,7 @@ class Trainer:
                     "results are unaffected but this run will be slower.", type(e).__name__, str(e)[:300])
                 self.optimizer.zero_grad(set_to_none=True)
                 self.model, self.compiled = self.raw_model, False
+        self.compiled_sessions.append(self.compiled)
         self.log.info("ready: compiled=%s micro_batch=%d (x%d accumulation)",
                       self.compiled, self.micro_bs, self.cfg.batch_size // self.micro_bs)
         self._session_t0 = time.monotonic()
@@ -699,11 +774,14 @@ class Trainer:
             self.log.warning("compiled model failed in evaluation (%s); using the uncompiled model from here on",
                              type(e).__name__)
             self.model, self.compiled = self.raw_model, False
+            if self.compiled_sessions:
+                self.compiled_sessions[-1] = False
             val_loss, n_tokens = estimate_val_loss(self.raw_model, self.data, **kwargs)
         if not math.isfinite(val_loss):
             raise NonFiniteError(f"validation loss is {val_loss} at step {self.step}")
-        self.last_val_loss = val_loss
-        self.best_val_loss = min(self.best_val_loss, val_loss)
+        if not final:  # "best" and "last" describe the learning curve, which is the fixed subset throughout
+            self.last_val_loss = val_loss
+            self.best_val_loss = min(self.best_val_loss, val_loss)
         # "val" points are always the same fixed subset, so they form one consistent curve;
         # the single "final" point is the whole split and is the number reported in tables.
         self.metrics.write({
@@ -711,9 +789,9 @@ class Trainer:
             "tokens": self.tokens_seen, "train_time_s": round(self.train_time_s, 3), "utc": utc_now(),
             "session": self.session,
         })
-        self.log.info("%s step %6d/%d | val loss %.4f (best %.4f) | %s val tokens in %.1fs",
-                      "FINAL EVAL" if final else "eval", self.step, cfg.max_steps, val_loss, self.best_val_loss,
-                      f"{n_tokens:,}", time.monotonic() - t0)
+        self.log.info("%s step %6d/%d | val loss %.4f%s | %s val tokens in %.1fs",
+                      "FINAL EVAL (whole split)" if final else "eval", self.step, cfg.max_steps, val_loss,
+                      "" if final else f" (best {self.best_val_loss:.4f})", f"{n_tokens:,}", time.monotonic() - t0)
         self._write_status()
         return val_loss
 
@@ -746,6 +824,8 @@ class Trainer:
 
     def _write_status(self, state: str | None = None, error: str | None = None) -> None:
         """The heartbeat: a small JSON file that says exactly where this run is right now."""
+        if not self._owns_run:
+            return
         cfg = self.cfg
         tps = self._throughput()
         remaining = max(0, cfg.max_steps - self.step) * cfg.tokens_per_step
@@ -761,6 +841,7 @@ class Trainer:
             "train_time_s": round(self.train_time_s, 1), "wall_time_s": round(wall, 1),
             "est_cost_usd": round(wall / 3600 * self.usd_per_hour, 2) if self.usd_per_hour > 0 else None,
             "last_checkpoint_step": self._last_ckpt_step, "last_checkpoint_utc": self._last_ckpt_utc,
+            "last_checkpoint_seconds": self._last_ckpt_seconds,
             "micro_batch_size": self.micro_bs, "compiled": self.compiled,
             "resumed_from": self.resumed_from, "mirror": {"target": self.mirror.description, **self.bg.stats()},
             "error": error, "session": self.session, "host": socket.gethostname(), "pid": os.getpid(),
@@ -774,7 +855,7 @@ class Trainer:
     def _sync_small(self) -> None:
         """Queue a copy of the small files (status, metrics, log, config, result) to the mirror."""
         self._last_small_sync = time.monotonic()
-        if not self.mirror.enabled:
+        if not self.mirror.enabled or not self._owns_run:
             return
         files = [self.status_path, self.metrics_path, self.log_path, self.run_dir / "config.json",
                  self.result_path, self.run_dir / "last_failure.json", self.run_dir / "samples.txt"]
@@ -787,7 +868,7 @@ class Trainer:
             "format": CHECKPOINT_FORMAT, "step": self.step, "tokens_seen": self.tokens_seen,
             "train_time_s": self.train_time_s, "wall_time_s": self._wall(),
             "best_val_loss": self.best_val_loss, "last_val_loss": self.last_val_loss, "ema_loss": self.ema_loss,
-            "micro_batch_size": self.micro_bs,
+            "micro_batch_size": self.micro_bs, "compiled_sessions": list(self.compiled_sessions),
             "model": self.raw_model.state_dict(), "optimizer": self.optimizer.state_dict(),
             "identity": self.identity, "identity_hash": self.identity_hash, "run": self.run.to_dict(),
             "experiment": self.exp.name, "code_version": code_version(), "torch_version": str(torch.__version__),
@@ -814,6 +895,7 @@ class Trainer:
         self._last_ckpt_time = time.monotonic()
         self._last_ckpt_step = self.step
         self._last_ckpt_utc = utc_now()
+        self._last_ckpt_seconds = round(time.monotonic() - t0, 1)
         self.log.info("checkpoint saved at step %d (%s, %s, %.1fs)", self.step, reason,
                       human_bytes(path.stat().st_size), time.monotonic() - t0)
         if self.mirror.enabled:
@@ -821,7 +903,9 @@ class Trainer:
         self._write_status()
         self._sync_small()
         if urgent:
-            self.bg.drain(timeout=15.0)
+            # The local checkpoint is what a restarted VM uses; the upload is a bonus. A preempted VM
+            # gives the whole process tree under 30 seconds, so do not spend long hoping.
+            self.bg.drain(timeout=8.0)
 
     # --- finishing ------------------------------------------------------------
 
@@ -860,7 +944,8 @@ class Trainer:
         steps = max(self.step, 1)
         result = {
             "status": "complete", "experiment": self.exp.name, "run": self.run.name, "notes": self.run.notes,
-            "val_loss": final_val, "best_val_loss": self.best_val_loss, "perplexity": math.exp(final_val),
+            "val_loss": final_val, "perplexity": math.exp(final_val),
+            "best_periodic_val_loss": None if math.isinf(self.best_val_loss) else self.best_val_loss,
             "hellaswag": hellaswag, "hellaswag_note": hellaswag_note,
             "steps": self.step, "tokens_seen": self.tokens_seen,
             "train_time_s": round(self.train_time_s, 1), "wall_time_s": round(self._wall(), 1),
@@ -871,7 +956,10 @@ class Trainer:
             "model": self.run.to_dict()["model"], "train": self.run.to_dict()["train"],
             "identity_hash": self.identity_hash, "data_fingerprint": self.data.fingerprint,
             "device": str(self.device), "gpu": torch.cuda.get_device_name(0) if self.device.type == "cuda" else None,
-            "amp": self.amp, "compiled": self.compiled, "micro_batch_size": self.micro_bs,
+            # `compiled` is true only if EVERY session of this run ran compiled; a run that fell back to
+            # eager mode for part of the way has timings that are not comparable with the others.
+            "amp": self.amp, "compiled": bool(self.compiled_sessions) and all(self.compiled_sessions),
+            "compiled_sessions": list(self.compiled_sessions), "micro_batch_size": self.micro_bs,
             "peak_gpu_mem_bytes": torch.cuda.max_memory_allocated() if self.device.type == "cuda" else None,
             "torch_version": str(torch.__version__), "code_version": code_version(), "finished_utc": utc_now(),
         }

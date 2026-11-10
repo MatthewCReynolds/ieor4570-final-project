@@ -423,9 +423,14 @@ class RunSpec:
 
     def identity(self, data_fingerprint: str) -> dict:
         """Everything that must match for a checkpoint to be resumed."""
+        train = {k: getattr(self.train, k) for k in TRAIN_IDENTITY_FIELDS}
+        if self.model.mlp == "moe":
+            # The expert-balance loss is computed per forward pass, so for MoE (only) the
+            # micro-batch size is not purely a memory knob: it changes the objective very slightly.
+            train["micro_batch_size"] = self.train.micro_batch_size
         return {
             "model": dataclasses.asdict(self.model),
-            "train": {k: getattr(self.train, k) for k in TRAIN_IDENTITY_FIELDS},
+            "train": train,
             "data_fingerprint": data_fingerprint,
         }
 

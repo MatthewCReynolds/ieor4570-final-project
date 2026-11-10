@@ -166,6 +166,18 @@ def test_identity_ignores_mechanics_but_not_science():
     assert diff_identity(base, arch.identity("fp")) == ["model.norm: checkpoint has 'layernorm', config has 'rmsnorm'"]
 
 
+def test_micro_batch_size_is_identity_only_for_moe():
+    """MoE's balance loss is computed per forward pass, so there (and only there) the micro-batch
+    size changes the objective slightly and must not vary within one run."""
+    raw = _minimal()
+    raw["runs"] = [{"name": "dense"}, {"name": "moe", "model": {"pos_encoding": "rope", "mlp": "moe", "moe_n_routed": 4}}]
+    exp = parse_experiment(raw)
+    for run, expect_change in zip(exp.runs, (False, True)):
+        other = dataclasses.replace(run, train=dataclasses.replace(run.train, micro_batch_size=4))
+        changed = identity_hash(other.identity("fp")) != identity_hash(run.identity("fp"))
+        assert changed is expect_change, run.name
+
+
 def test_missing_file_and_bad_yaml(tmp_path):
     with pytest.raises(ConfigError, match="cannot read"):
         load_experiment(tmp_path / "nope.yaml")

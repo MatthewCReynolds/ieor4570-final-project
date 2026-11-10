@@ -19,6 +19,9 @@ Failure injection (environment variables, read on every call):
     FAKE_GPU_QUOTA=n              GPUS_ALL_REGIONS and the regional GPU quotas (default 1)
     FAKE_IMAGE_FAMILY=name        what image auto-detection finds (default a plausible family; empty = none)
     FAKE_CREATE_ERROR=text        `compute instances create` fails with this message
+    FAKE_START_ERROR=text         `compute instances start` fails with this message
+    FAKE_START_NOOP=1             `start` succeeds but the VM is still TERMINATED afterwards
+    FAKE_SSD_QUOTA=n              regional SSD_TOTAL_GB quota (default 500)
 
 Every call is appended to $FAKE_GCLOUD_ROOT/.calls.log (one line, arguments separated by spaces).
 """
@@ -173,7 +176,13 @@ def compute(pos: list[str], flags: dict) -> None:
         elif action == "start":
             if os.environ.get("FAKE_START_ERROR"):
                 fail("compute.instances.start", os.environ["FAKE_START_ERROR"])
-            data["status"] = "RUNNING"
+            if not os.environ.get("FAKE_START_NOOP"):  # NOOP: "started", but found stopped again at the next look
+                data["status"] = "RUNNING"
+            record.write_text(json.dumps(data))
+        elif action == "set-scheduling":
+            if data["status"] != "TERMINATED":
+                fail("compute.instances.set-scheduling", "Instance must be stopped (TERMINATED) to change its scheduling")
+            data.setdefault("flags", {}).update({k: v for k, v in flags.items() if k != "--zone"})
             record.write_text(json.dumps(data))
         elif action == "stop":
             data["status"] = "TERMINATED"
@@ -204,7 +213,9 @@ def compute(pos: list[str], flags: dict) -> None:
         print(json.dumps({"quotas": [{"metric": "GPUS_ALL_REGIONS", "limit": quota, "usage": 0.0}]}))
     elif group == "regions":
         metrics = ["NVIDIA_A100_GPUS", "PREEMPTIBLE_NVIDIA_A100_GPUS", "NVIDIA_L4_GPUS", "PREEMPTIBLE_NVIDIA_L4_GPUS"]
-        print(json.dumps({"quotas": [{"metric": m, "limit": quota, "usage": 0.0} for m in metrics]}))
+        quotas = [{"metric": m, "limit": quota, "usage": 0.0} for m in metrics]
+        quotas.append({"metric": "SSD_TOTAL_GB", "limit": float(os.environ.get("FAKE_SSD_QUOTA", "500")), "usage": 0.0})
+        print(json.dumps({"quotas": quotas}))
     else:
         fail("compute", f"unsupported: {group}", 2)
 

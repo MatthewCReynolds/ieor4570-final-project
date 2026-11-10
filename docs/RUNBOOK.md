@@ -155,7 +155,8 @@ Every cost estimate, and the spending guard that stops training at `MAX_USD`, mu
    - **SPOT** (the default): typically 50-70% cheaper. Google can stop the VM at any moment; training loses at
      most ten minutes each time and continues on restart. You need to keep `cloud/watch.sh` running on your
      laptop to do the restarting. Spot capacity for A100s is sometimes simply unavailable for a while.
-   - **STANDARD**: never preempted, no watcher needed, full price.
+   - **STANDARD**: never preempted, full price. The watcher is then a convenience rather than a necessity
+     (it still restarts the VM after a rare host failure, and tells you when the run is done).
 2. Look up the hourly price of `a2-highgpu-1g` in `us-central1` for the model you chose. The most reliable
    place is the console itself: Compute Engine -> Create instance -> choose the machine type (and "Spot" under
    provisioning model) and read the hourly estimate on the right, then cancel. The on-demand price was about
@@ -226,17 +227,21 @@ cloud/fetch_results.sh --stage rehearsal
 around 7 and a HellaSwag column near 25%. Those numbers mean nothing (toy models, a minute of training);
 the point is that every column is filled.
 
-**Recommended: practise a preemption.** Launch the rehearsal again (`cloud/launch.sh rehearsal` is fine to
-repeat; first delete its results so there is something to do: `gcloud storage rm -r gs://YOUR_BUCKET/mgpt/experiments/rehearsal`),
-start the watcher, and while a run shows `training`, pull the plug from a second terminal:
+**Recommended: practise a preemption during this rehearsal.** Each toy run takes a couple of minutes, so
+there is time. While the watcher's table shows a run as `training`, pull the plug from a second terminal:
 
 ```bash
 gcloud compute instances stop mgpt-gpu-rehearsal --zone us-central1-a --project YOUR_PROJECT_ID
 ```
 
-The watcher should print `VM is stopped but left no note: preempted or interrupted. Restarting it`, and the
-run should finish as if nothing happened. Afterwards `results/experiments/rehearsal/runs/<that run>/train.log`
-contains a line starting `RESUMED from`. That is the spot-preemption path, proven on your own project.
+Within a few minutes the watcher should print `VM is stopped but left no note: preempted or interrupted.
+Restarting it`, and the rehearsal should then finish as if nothing had happened. Afterwards
+`results/experiments/rehearsal/runs/<that run>/train.log` contains a line starting `RESUMED from`. That is
+the spot-preemption path, proven on your own project before any GPU money is at stake.
+
+(Missed the window because it finished too quickly? To run the rehearsal from scratch again, delete its VM
+with `cloud/teardown.sh` and its folder with `gcloud storage rm -r gs://YOUR_BUCKET/mgpt/experiments/rehearsal --project YOUR_PROJECT_ID`,
+then launch it again. Simply re-launching a finished rehearsal does nothing, by design.)
 
 **If the rehearsal does not get this far**, see Troubleshooting. Do not go on to the GPU until it does.
 
@@ -281,7 +286,7 @@ PREFLIGHT
   [PASS] bf16 autocast                supported
   [PASS] mirror                       GCS mirror gs://...: write / read / delete round trip OK
   [PASS] dataset                      3,0xx,xxx,xxx train / 10,xxx,xxx val tokens, fingerprint ..., all checksums verified
-  [PASS] dry run: r0-baseline         124,439,808 params, 17x,xxx tok/s, micro-batch 64, compiled=True -> 3h10m of training
+  [PASS] dry run: r0-baseline         124,439,808 params, 17x,xxx tok/s, micro-batch 32, compiled=True -> 3h10m of training
   [PASS] dry run: r1-rope             ...
   ...
   [PASS] cost projection              remaining runs: ~16h x $1.60/h = $26; already spent $0.40; projected total $27 of the $85 cap
@@ -293,8 +298,8 @@ Check four things:
 1. **Every line is PASS.** A `WARN` is worth reading; a `FAIL` means the full run would not have started.
 2. **`compiled=True`** on each dry run. `compiled=False` means `torch.compile` fell back to the slow path: the
    results would be right but slower and more expensive, and timings would not be comparable between rungs.
-3. **`micro-batch 64`** on each dry run. A smaller number means that rung ran out of GPU memory at 64 and
-   was automatically halved. That is fine (the maths is identical), just slower.
+3. **`micro-batch 32`** on each dry run. A smaller number (with a WARN) means that rung ran out of GPU
+   memory at 32 and was automatically halved. That is fine (the maths is identical), just somewhat slower.
 4. **The cost projection** is comfortably under your cap.
 
 **This is the moment to choose the token budget.** The projection is for `train.max_tokens: 2000000000` per
@@ -315,13 +320,17 @@ caffeinate -i cloud/watch.sh     # macOS: `caffeinate -i` keeps the laptop awake
 
 With `PROVISIONING="SPOT"`, **keep the watcher running**; it is what restarts the VM after a preemption. If
 your laptop sleeps or you close the lid, nothing breaks: a preempted VM just stays off (and stops costing
-money) until the watcher is running again. With `STANDARD` the watcher is optional.
+money) until the watcher is running again. With `STANDARD` the watcher is not essential, but without it a
+rare host failure leaves the VM stopped until you notice (`cloud/status.sh` says `VM ...: stopped`).
 
 What normal looks like:
 
 - The watcher prints `VM is running` every two minutes and a status table every ten.
 - In the table, one run at a time is `training`, with its step count, tokens/s, an ETA, and a checkpoint
-  that is never more than about ten minutes old.
+  that is never more than about ten minutes old. Next to it is how long that checkpoint took to save
+  (`took 6s`). Glance at this early on: a preempted VM gets about 30 seconds to save, so anything
+  under ~15 s is comfortable. If it is much more, a preemption costs up to ten minutes of work instead
+  of none; nothing worse.
 - On spot, now and then: `VM is stopped but left no note ... Restarting it (n/40)`. A few minutes later the
   same run continues from its last checkpoint. Each preemption costs up to ten minutes of work plus a reboot.
 - `could not start it (usually no spare capacity ...)` means Google has no spot A100 free right now. The
@@ -340,10 +349,11 @@ It ends the same way the rehearsal did: the VM leaves its note, powers off, and 
 | The note says | Meaning | Do |
 |---|---|---|
 | `experiment complete: every run finished` | done | step 11 |
-| `experiment finished, but at least one run failed` | the queue completed; a run crashed twice and was skipped | step 11, then read that run's `train.log` |
+| `experiment finished, but at least one run failed` | the queue completed; a run died twice at the same point and was skipped | step 11, then read that run's `train.log`. To try the failed runs once more: `RETRY_FAILED=1 cloud/launch.sh full` |
 | `stopped by the spending guard` | estimated cost reached `MAX_USD`; everything is saved | raise `MAX_USD` in `cloud/config.env` and `cloud/launch.sh full` again to continue, or stop here |
 | `preflight or configuration check failed` | nothing trained | `cloud/status.sh --logs`, fix the FAIL lines, launch again |
-| `the orchestrator crashed 4 times in a row` | a bug | `cloud/status.sh --logs --serial`; send the output to whoever maintains the code |
+| `the orchestrator failed 4 times in a row` | usually the bucket (unreachable or not writable), otherwise a bug | `cloud/status.sh --logs --serial`: the last lines say which. For the bucket: `cloud/doctor.sh`, `cloud/setup.sh`, launch again |
+| `gave up: several sessions in a row ended without any progress` | the VM kept dying before training could advance | `cloud/status.sh --logs --serial`. Launching again starts the count afresh |
 
 ## Step 11. Collect results and clean up
 
@@ -362,7 +372,7 @@ When you are sure you have what you need:
 cloud/teardown.sh                # deletes the VMs (asks first). The bucket is kept.
 ```
 
-A stopped VM costs nothing for CPU or GPU, but its 200 GB disk costs about 65 cents a day. The bucket
+A stopped VM costs nothing for CPU or GPU, but its 150 GB disk costs about 50 cents a day. The bucket
 (roughly 15 GB at the end) costs about a cent a day; keep it until the course is graded.
 
 ---
@@ -419,6 +429,7 @@ VM left (if any), the end of the orchestrator log and the end of the VM's boot c
 | What you see | Cause | Fix |
 |---|---|---|
 | `launch.sh`: `Quota '...GPUS' exceeded` | no GPU quota yet | step 4. Nothing was created. |
+| `launch.sh`: `Quota 'SSD_TOTAL_GB' exceeded` | not enough disk quota for both VMs at once | delete the CPU VM first (`cloud/teardown.sh`; its work is in the bucket), or lower `BOOT_DISK_GB`. Nothing was created. |
 | `launch.sh`: `ZONE_RESOURCE_POOL_EXHAUSTED` or `does not have enough resources` | no capacity in that zone right now | try again later; or another `ZONE`; or `PROVISIONING="STANDARD"`. Nothing was created. |
 | `launch.sh`: `you have uncommitted changes` | the VM would not get them | `git add -A && git commit -m "..."` |
 | `launch.sh`: `the local tests FAIL` | the code you are about to launch is broken | `uv run pytest -x`, fix, commit |
@@ -462,6 +473,7 @@ To keep a VM up for inspection after a stage ends instead of powering off: `KEEP
 | A checkpoint file is corrupted | SHA-256 mismatch; falls back to the previous checkpoint, then to the bucket's copy |
 | The VM or its disk is deleted | A new VM restores dataset, progress and finished results from the bucket |
 | The bucket is unreachable for a while | Training continues on local disk; uploads resume; status shows a warning |
+| The bucket is unreachable just as a run is about to start | That run waits and retries (up to half an hour) instead of starting blind; no run is marked failed for it |
 | A rung runs out of GPU memory | Micro-batch halved, same step retried; mathematically identical |
 | A rung hits NaN | Stopped before the weights are touched; retried once; then marked failed and the queue moves on |
 | A rung cannot even take a step | Found by the dry run in the GPU check, before any money is spent on run 1 |

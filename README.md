@@ -95,7 +95,7 @@ configs/
   smoke.yaml        laptop-sized, synthetic data
   rehearsal.yaml    cloud dry run: toy models, real data path, real bucket
 cloud/              scripts you run from your laptop, and the two that run on the VM
-tests/              ~300 tests, including a fake gcloud for the cloud code
+tests/              ~350 tests, including a fake gcloud for the cloud code
 docs/               DESIGN.md, RUNBOOK.md
 ```
 

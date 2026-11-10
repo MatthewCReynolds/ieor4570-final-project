@@ -41,8 +41,20 @@ running_seconds=0
 polls=0
 failures=0
 while :; do
-  # 1. Did the VM finish on purpose?
-  if note=$(gc storage cat "$KEY/VM_EXIT.txt" 2>/dev/null); then
+  # 1. Did the VM finish on purpose? Only "the note is definitely not there" lets us go on to restart
+  #    anything; if the bucket cannot be read right now, skip this round rather than guess.
+  if note=$(gc storage cat "$KEY/VM_EXIT.txt" 2>&1); then
+    have_note=1
+  elif printf '%s' "$note" | grep -qi 'matched no objects\|No URLs matched'; then
+    have_note=0
+  else
+    failures=$((failures + 1))
+    say "[$(stamp)] could not read the bucket ($failures in a row); will try again. (${note%%$'\n'*})"
+    [ "$failures" -lt 30 ] || die "the bucket has been unreadable for 30 checks in a row. Check your network / login (gcloud auth login), then start the watcher again."
+    sleep "$INTERVAL"
+    continue
+  fi
+  if [ "$have_note" = "1" ]; then
     say ""
     say "[$(stamp)] The VM has turned itself off on purpose:"
     printf '%s\n' "$note" | sed 's/^/  | /'
@@ -78,13 +90,15 @@ while :; do
       say "[$(stamp)] VM is running"
       ;;
     TERMINATED)
-      restarts=$((restarts + 1))
-      if [ "$restarts" -gt "$MAX_RESTARTS" ]; then
+      # Only restarts that actually happened count towards the limit. Failing to start (no spare
+      # capacity) costs nothing, so that is retried for as long as the watcher runs.
+      if [ "$restarts" -ge "$MAX_RESTARTS" ]; then
         die "the VM has been restarted $MAX_RESTARTS times and is stopped again. Something is wrong:
   look at  cloud/status.sh --logs --serial  before launching again."
       fi
-      say "[$(stamp)] VM is stopped but left no note: preempted or interrupted. Restarting it ($restarts/$MAX_RESTARTS) ..."
+      say "[$(stamp)] VM is stopped but left no note: preempted or interrupted. Restarting it (restart $((restarts + 1)) of at most $MAX_RESTARTS) ..."
       if run gc compute instances start "$VM" --zone "$ZONE" >/dev/null 2>&1; then
+        restarts=$((restarts + 1))
         say "[$(stamp)] restarted; training resumes from the last checkpoint in a few minutes"
       else
         say "[$(stamp)] could not start it (usually no spare capacity in $ZONE right now); will retry in ${INTERVAL}s"

@@ -17,8 +17,9 @@ Each run trains in its own subprocess, so a crash, an out-of-memory kill or a
 poisoned GPU context in one run cannot take the queue down with it.
 
 Exit codes: 0 all done, 10 done but some runs failed, 20 stopped by the budget
-guard, 75 stopped by a signal (resumable), 2 configuration problem (preflight
-failed), 1 unexpected error.
+guard, 30 gave up after repeated sessions without progress, 75 stopped by a
+signal (resumable), 2 configuration problem (preflight failed), 1 anything
+else (worth another try: includes "the mirror is unreachable").
 """
 
 from __future__ import annotations
@@ -43,6 +44,8 @@ from mgpt.utils import (
     EXIT_CONFIG,
     EXIT_DONE_WITH_FAILURES,
     EXIT_FAILURE,
+    EXIT_FATAL,
+    EXIT_MIRROR_DOWN,
     EXIT_OK,
     EXIT_PREEMPTED,
     atomic_write_json,
@@ -82,8 +85,9 @@ def _boot_identity() -> tuple[str, float | None]:
 
 class Orchestrator:
     def __init__(self, exp: Experiment, experiment_path: str, work_dir: str, mirror_spec: str, mirror: Mirror,
-                 retry_failed: bool = False):
+                 retry_failed: bool = False, retry_token: str = ""):
         self.retry_failed = retry_failed
+        self.retry_token = retry_token
         self.work_dir = Path(work_dir).resolve()
         self.mirror_spec = mirror_spec
         self.mirror = mirror
@@ -97,7 +101,15 @@ class Orchestrator:
         atomic_write_text(snapshot, Path(experiment_path).read_text(encoding="utf-8"))
         self.experiment_path = str(snapshot)
         self.exp = exp = load_experiment(snapshot)
-        self.log = setup_logging(self.exp_dir / "orchestrator.log")
+        # On a machine that has never seen this experiment, bring the earlier log over first: the
+        # log is mirrored whole, so starting a fresh one here would replace the history in the bucket.
+        log_path = self.exp_dir / "orchestrator.log"
+        if mirror.enabled and not log_path.exists():
+            try:
+                mirror.download(f"{self.paths.exp_key}/orchestrator.log", log_path)
+            except MirrorError:
+                pass  # the state check in _load_state decides whether the mirror is usable at all
+        self.log = setup_logging(log_path)
         self.stop = StopFlag()
         orch = exp.orchestration
         self.usd_per_hour = float(os.environ.get("MGPT_USD_PER_HOUR", "") or orch.usd_per_hour)
@@ -114,9 +126,20 @@ class Orchestrator:
         remote = None
         if self.mirror.enabled:
             try:
+                if not isinstance(local, dict):
+                    # No local record (fresh machine). "The mirror has none either" is only believed
+                    # from a mirror that provably works right now.
+                    self.mirror.probe()
                 remote = self.mirror.read_json(f"{self.paths.exp_key}/{STATE_FILE}")
             except MirrorError as e:
-                self.log.warning("could not read experiment state from the mirror: %s", e)
+                if not isinstance(local, dict):
+                    # Starting a blank state here would later overwrite the real one in the bucket:
+                    # spend so far, crash counters and failed-run records would all be forgotten.
+                    raise MirrorError(
+                        f"cannot read the experiment state from the mirror and there is none on this disk; "
+                        f"refusing to start a blank one ({e})"
+                    ) from e
+                self.log.warning("could not read experiment state from the mirror (using the local copy): %s", e)
         # Whichever copy has seen more of the experiment wins (a fresh VM has no local copy at all).
         candidates = [s for s in (local, remote) if isinstance(s, dict) and s.get("experiment") == self.exp.name]
         state = max(candidates, key=lambda s: (s.get("sessions", 0), s.get("billed_seconds", 0.0)), default=None)
@@ -129,33 +152,45 @@ class Orchestrator:
             state["runs"][run.name]["enabled"] = run.enabled
         self.state = state
 
-    def _billed_seconds(self) -> float:
-        """Machine time this experiment has used, across every boot and restart.
+    def _billing(self) -> tuple[float, float]:
+        """(machine seconds, estimated dollars) this experiment has used, across every boot and restart.
 
-        On Linux the clock is the machine's uptime, so time survives orchestrator
-        restarts within a boot and each new boot adds on top. The minutes a VM
-        spends booting and installing before this process first runs are billed
-        too, so up to ``MGPT_BOOT_ALLOWANCE_S`` (default 10 min) of earlier
-        uptime is counted; anything older belongs to whatever the machine was
-        doing before this experiment.
+        Time is counted in segments. A new segment starts at each boot and whenever the hourly price
+        changes, and each segment is priced at its own rate -- so an hour on the cheap CPU machine
+        (data stage) is not later re-priced at the GPU rate.
+
+        On Linux the clock is the machine's uptime, so time survives orchestrator restarts within a
+        boot. The minutes a VM spends booting and installing before this process first runs are
+        billed too, so up to ``MGPT_BOOT_ALLOWANCE_S`` (default 10 min) of earlier uptime is counted;
+        anything older belongs to whatever the machine was doing before this experiment.
         """
-        billing = self.state["billing"]
+        b = self.state["billing"]
         boot_id, uptime = _boot_identity()
-        if uptime is None:  # not Linux: count this process's lifetime
+        if uptime is None:  # not Linux: this process's lifetime stands in for a boot
             boot_id, uptime = self._boot_id, time.monotonic() - self._session_t0
-        if billing.get("boot_id") != boot_id:
+        rate = self.usd_per_hour
+        if b.get("boot_id") != boot_id:
             allowance = float(os.environ.get("MGPT_BOOT_ALLOWANCE_S", "600"))
-            billing["boot_id"] = boot_id
-            billing["base"] = float(self.state.get("billed_seconds", 0.0))
-            billing["offset"] = max(0.0, uptime - allowance)
-        return billing["base"] + max(0.0, uptime - billing.get("offset", 0.0))
+            b.update(boot_id=boot_id, rate=rate, base=float(self.state.get("billed_seconds", 0.0)),
+                     base_usd=float(self.state.get("billed_usd", 0.0)), offset=max(0.0, uptime - allowance))
+        elif b.get("rate", rate) != rate:
+            done = max(0.0, uptime - b.get("offset", 0.0))
+            b.update(base=b.get("base", 0.0) + done, base_usd=b.get("base_usd", 0.0) + done / 3600.0 * b.get("rate", 0.0),
+                     offset=uptime, rate=rate)
+        b.setdefault("rate", rate)
+        segment = max(0.0, uptime - b.get("offset", 0.0))
+        return b.get("base", 0.0) + segment, b.get("base_usd", 0.0) + segment / 3600.0 * rate
+
+    def _billed_seconds(self) -> float:
+        return self._billing()[0]
 
     def _cost(self) -> float:
-        return self._billed_seconds() / 3600.0 * self.usd_per_hour
+        return self._billing()[1]
 
     def _save_state(self, mirror: bool = False) -> None:
         self.state["billed_seconds"] = round(self._billed_seconds(), 1)
-        self.state["est_cost_usd"] = round(self._cost(), 2) if self.usd_per_hour > 0 else None
+        self.state["billed_usd"] = self._cost()
+        self.state["est_cost_usd"] = round(self._cost(), 2) if (self.usd_per_hour > 0 or self._cost() > 0) else None
         self.state["usd_per_hour"] = self.usd_per_hour
         self.state["max_usd"] = self.max_usd
         self.state["updated_utc"] = utc_now()
@@ -165,7 +200,10 @@ class Orchestrator:
         if self.mirror.enabled and (mirror or time.monotonic() - self._last_state_mirror > 120):
             self._last_state_mirror = time.monotonic()
             try:
-                self.mirror.upload(self.exp_dir / STATE_FILE, f"{self.paths.exp_key}/{STATE_FILE}")
+                # The log travels with the state: if this machine disappears, the bucket still has
+                # the record of what it did and why.
+                files = [self.exp_dir / STATE_FILE, self.exp_dir / "orchestrator.log", self.exp_dir / PREFLIGHT_FILE]
+                self.mirror.upload_many(files, self.paths.exp_key)
             except MirrorError as e:
                 self.log.warning("could not mirror the experiment state (will retry): %s", e)
 
@@ -178,7 +216,7 @@ class Orchestrator:
         return total
 
     def _check_budget(self) -> None:
-        if self.max_usd > 0 and self.usd_per_hour > 0 and self._cost() >= self.max_usd:
+        if self.max_usd > 0 and self._cost() >= self.max_usd:
             raise BudgetExceeded(f"estimated spend ${self._cost():.2f} has reached the cap of ${self.max_usd:.2f}")
 
     def _check_stop(self) -> None:
@@ -199,7 +237,13 @@ class Orchestrator:
         log.info("#" * 78)
         log.info("experiment '%s' | stage=%s | code %s | work dir %s | mirror: %s",
                  self.exp.name, stage, code_version(), self.work_dir, self.mirror.description)
-        self._load_state()
+        try:
+            self._load_state()
+        except MirrorError as e:
+            log.error("%s", e)
+            log.error("If this is not a passing outage: check that the bucket exists and that this machine may "
+                      "write to it (docs/RUNBOOK.md, step 3; `cloud/setup.sh` grants the access).")
+            return EXIT_FAILURE  # the supervisor tries again; a transient outage heals, a real one ends in a note
         state = self.state
 
         try:
@@ -225,21 +269,32 @@ class Orchestrator:
         # Crash-loop protection: sessions that die without making progress are counted.
         marker = self._progress_marker()
         new_code = state.get("code_version") not in (None, code_version())
-        if new_code or self.retry_failed:
+        # A retry token is a one-shot request from the launcher ("give failed runs another go"). The
+        # VM re-reads its metadata on every boot, so it is honoured once and then remembered.
+        new_token = bool(self.retry_token) and state.get("retry_token") != self.retry_token
+        if new_token:
+            state["retry_token"] = self.retry_token
+        if new_code or self.retry_failed or new_token:
             # New code was deployed (or a retry was asked for): give everything a clean slate.
             state["crashes"] = 0
             for name, entry in state["runs"].items():
                 if entry["status"] == "failed":
                     log.info("run '%s' failed earlier; it will be tried again (%s)", name,
-                             "new code version" if new_code else "--retry-failed")
+                             "new code version" if new_code else "retry requested")
                     entry.update(status="pending", failures=0)
-        if state.get("dirty"):
-            if marker > state.get("progress_marker", -1):
-                state["crashes"] = 0
-            else:
-                state["crashes"] = state.get("crashes", 0) + 1
-                log.warning("the previous session ended uncleanly without progress (%d in a row)", state["crashes"])
+        if state.get("outcome") == "fatal":
+            # We gave up earlier and powered off; only a deliberate relaunch gets here. Start counting afresh.
+            log.info("relaunched after an earlier 'fatal' stop: crash counter reset")
+            state["crashes"] = 0
+            state["dirty"] = False
+        # "In a row" means: without anything having moved in between.
+        if marker > state.get("progress_marker", -1):
+            state["crashes"] = 0
+        elif state.get("dirty"):
+            state["crashes"] = state.get("crashes", 0) + 1
+            log.warning("the previous session ended uncleanly without progress (%d in a row)", state["crashes"])
         state["progress_marker"] = marker
+        self._session_marker = marker
         if state.get("crashes", 0) >= self.exp.orchestration.max_crashes:
             return self._finish("fatal", f"{state['crashes']} sessions in a row died without making progress")
         state["sessions"] = state.get("sessions", 0) + 1
@@ -293,14 +348,25 @@ class Orchestrator:
             log.error("cannot continue (data): %s", e)
             self._save_state(mirror=True)
             return EXIT_FAILURE
+        except MirrorError as e:
+            log.error("cannot continue (mirror): %s", e)
+            self._save_state()
+            return EXIT_FAILURE
         except Exception as e:  # noqa: BLE001
             log.error("orchestrator crashed: %s: %s\n%s", type(e).__name__, e, traceback.format_exc())
             self._save_state(mirror=True)
             return EXIT_FAILURE
 
+    def _note_progress(self) -> None:
+        """Bring the crash-loop bookkeeping up to date at the end of a session that exits on purpose."""
+        marker = self._progress_marker()
+        if marker > getattr(self, "_session_marker", marker):
+            self.state["crashes"] = 0  # this session moved things forward: earlier trouble is history
+        self.state["progress_marker"] = max(marker, self.state.get("progress_marker", -1))
+
     def _clean_exit(self, code: int) -> int:
         self.state["dirty"] = False
-        self.state["progress_marker"] = self._progress_marker()
+        self._note_progress()
         self._save_state(mirror=True)
         return code
 
@@ -323,35 +389,37 @@ class Orchestrator:
             "runs": {r.name: r.identity(data.fingerprint) for r in exp.enabled_runs},
         })
         cached = pf.cached_benchmarks(self.exp_dir / PREFLIGHT_FILE, cache_key)
-        benchmarks: dict[str, dict] = {}
+        measured: dict[str, dict] = {}  # as measured: time for a whole run (this is what gets cached)
+        remaining: dict[str, dict] = {}  # what is still to pay for: a run that is 75% done costs 25%
         blocking = any(c.status == pf.FAIL for c in checks)
         for run in pending:
             self._check_stop()
             if blocking:
                 break  # no point exercising models on a machine that already failed the basics
+            # How far along is this run already? Read BEFORE the dry run touches anything.
+            status = read_json(self.paths.run_dir(run.name) / "status.json", {})
+            done_frac = min(1.0, max(0.0, (status.get("last_checkpoint_step", 0) or 0) / max(1, run.train.max_steps)))
             if run.name in cached:
-                benchmarks[run.name] = cached[run.name]
+                bench = cached[run.name]
                 checks.append(pf.Check(f"dry run: {run.name}", pf.PASS,
-                                       f"{cached[run.name]['tok_per_s']:,.0f} tok/s (measured on an earlier boot)"))
-                continue
-            log.info("preflight: dry run of '%s' ...", run.name)
-            check, bench = pf.benchmark_run(run, self.experiment_path, self.work_dir,
-                                            exp.orchestration.benchmark_micro_steps, log)
-            checks.append(check)
+                                       f"{bench['tok_per_s']:,.0f} tok/s (measured on an earlier boot)"
+                                       + (f"; {done_frac:.0%} of this run is already done" if done_frac > 0 else "")))
+            else:
+                log.info("preflight: dry run of '%s' ...", run.name)
+                check, bench = pf.benchmark_run(run, self.experiment_path, self.work_dir,
+                                                exp.orchestration.benchmark_micro_steps, log)
+                checks.append(check)
             if bench is not None:
-                # A started-but-unfinished run only has its remaining steps left to pay for.
-                status = read_json(self.paths.run_dir(run.name) / "status.json", {})
-                done_frac = min(1.0, (status.get("step", 0) or 0) / max(1, run.train.max_steps))
-                bench["projected_train_hours"] *= 1.0 - done_frac
-                benchmarks[run.name] = bench
-        if benchmarks and not blocking:
-            checks.append(pf.check_budget(benchmarks, self.usd_per_hour, self.max_usd, self._cost()))
+                measured[run.name] = bench
+                remaining[run.name] = {**bench, "projected_train_hours": bench["projected_train_hours"] * (1.0 - done_frac)}
+        if remaining and not blocking:
+            checks.append(pf.check_budget(remaining, self.usd_per_hour, self.max_usd, self._cost()))
 
         ok = pf.summarise(checks, log)
-        report = pf.report_dict(checks, benchmarks, cache_key)
+        report = pf.report_dict(checks, measured, cache_key)
         atomic_write_json(self.exp_dir / PREFLIGHT_FILE, report)
         self.state["preflight"] = {"passed": ok, "utc": utc_now(),
-                                   "projected_hours": {k: round(v["projected_train_hours"], 3) for k, v in benchmarks.items()}}
+                                   "remaining_hours": {k: v["projected_train_hours"] for k, v in remaining.items()}}
         return ok
 
     # --- the queue ------------------------------------------------------------------
@@ -411,6 +479,7 @@ class Orchestrator:
             if entry["status"] == "failed":
                 self.log.warning("skipping '%s': marked failed earlier (%s)", run.name, entry.get("last_error", "?"))
                 continue
+            mirror_waits = 0
             while True:
                 self._check_stop()
                 self._check_budget()
@@ -419,12 +488,30 @@ class Orchestrator:
                 entry.setdefault("started_utc", utc_now())
                 self._save_state(mirror=True)
                 self.log.info(">>> run '%s' (attempt %d, %d failure(s) so far)", run.name, entry["attempts"], entry["failures"])
+                saved_before = self._saved_step(run)
                 code = self._launch(run)
                 entry["last_exit"] = code
 
                 if code == EXIT_OK and self._run_is_done(run):
                     self._mark_done(run)
                     break
+                if code == EXIT_MIRROR_DOWN:
+                    # Nothing was trained: the trainer refused to start without knowing whether the bucket
+                    # holds earlier progress. That is an outage, not a fault of this run, so it is waited
+                    # out rather than counted -- otherwise one bad half-hour would "fail" the whole queue.
+                    mirror_waits += 1
+                    entry["status"] = "pending"
+                    limit = int(os.environ.get("MGPT_MIRROR_MAX_WAITS", "10"))
+                    if mirror_waits <= limit:
+                        pause = float(os.environ.get("MGPT_MIRROR_WAIT_S", "180"))
+                        self.log.warning("the mirror is unavailable; '%s' has not started. Waiting %.0fs and trying again (%d/%d)",
+                                         run.name, pause, mirror_waits, limit)
+                        self._save_state()
+                        self._sleep(pause)
+                        continue
+                    self.log.error("the mirror has been unavailable for %d attempts in a row", mirror_waits - 1)
+                    raise MirrorError(f"the mirror stayed unavailable through {limit} attempts to start '{run.name}'")
+                mirror_waits = 0
                 if code == EXIT_PREEMPTED:
                     # The trainer was told to stop and saved its state. If the signal was meant for
                     # us too, _check_stop/_check_budget raise at the top of the loop; otherwise relaunch.
@@ -434,6 +521,11 @@ class Orchestrator:
                     continue
                 failure = read_json(self.paths.run_dir(run.name) / "last_failure.json", {})
                 entry["last_error"] = failure.get("error") or f"trainer exited with code {code}"
+                # Failures are counted "in a row": an attempt that got further than the last saved
+                # point before dying starts the count again (a flaky run that keeps advancing is
+                # slow, not broken; a run that dies at the same place twice is broken).
+                if self._saved_step(run) > saved_before:
+                    entry["failures"] = 0
                 entry["failures"] = entry.get("failures", 0) + 1
                 if code == EXIT_CONFIG or entry["failures"] >= orch.max_failures_per_run:
                     entry["status"] = "failed"
@@ -447,6 +539,19 @@ class Orchestrator:
                                  run.name, code, entry["last_error"])
                 self._save_state(mirror=True)
                 time.sleep(float(os.environ.get("MGPT_RETRY_PAUSE_S", "5")))
+
+    def _saved_step(self, run: RunSpec) -> int:
+        """Step of this run's newest checkpoint on this disk (-1 if none): its durable progress."""
+        ckpts = list_checkpoints(self.paths.run_dir(run.name) / "checkpoints")
+        return ckpts[-1][0] if ckpts else -1
+
+    def _sleep(self, seconds: float) -> None:
+        """Sleep in small slices so a stop signal or the budget guard is noticed promptly."""
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            self._check_stop()
+            self._check_budget()
+            time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
 
     def _mark_done(self, run: RunSpec) -> None:
         entry = self.state["runs"][run.name]
@@ -573,6 +678,8 @@ class Orchestrator:
         self.state["outcome"] = outcome
         self.state["phase"] = "finished"
         self.state["dirty"] = False
+        if outcome != "fatal":
+            self._note_progress()
         self.state["finished_utc"] = utc_now()
         self._save_state()
         if outcome != "preflight_failed":
@@ -605,7 +712,7 @@ class Orchestrator:
                  f", estimated cost ${self._cost():.2f}" if self.usd_per_hour > 0 else "")
         log.info("=" * 78)
         return {"complete": EXIT_OK, "complete_with_failures": EXIT_DONE_WITH_FAILURES,
-                "budget_halt": EXIT_BUDGET, "preflight_failed": EXIT_CONFIG}.get(outcome, EXIT_FAILURE)
+                "budget_halt": EXIT_BUDGET, "preflight_failed": EXIT_CONFIG, "fatal": EXIT_FATAL}.get(outcome, EXIT_FAILURE)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -617,6 +724,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="'data' builds the dataset only; 'preflight' also dry-runs every run and projects cost")
     parser.add_argument("--retry-failed", action="store_true",
                         help="give runs that were marked failed another full set of attempts")
+    parser.add_argument("--retry-token", default=os.environ.get("MGPT_RETRY_TOKEN", ""),
+                        help="like --retry-failed, but honoured only once per distinct token (set by cloud/launch.sh)")
     args = parser.parse_args(argv)
     try:
         exp = load_experiment(args.experiment)
@@ -624,7 +733,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, MirrorError) as e:
         print(f"CONFIG ERROR: {e}", file=sys.stderr)
         return EXIT_CONFIG
-    orch = Orchestrator(exp, args.experiment, args.work_dir, args.mirror, mirror, retry_failed=args.retry_failed)
+    orch = Orchestrator(exp, args.experiment, args.work_dir, args.mirror, mirror, retry_failed=args.retry_failed,
+                        retry_token=args.retry_token)
     return orch.execute(args.stage)
 
 

@@ -50,7 +50,8 @@ load_config() {
   USD_PER_HOUR="${USD_PER_HOUR:-0}"
   MAX_USD="${MAX_USD:-0}"
   MAX_RUN_HOURS="${MAX_RUN_HOURS:-}"
-  BOOT_DISK_GB="${BOOT_DISK_GB:-200}"
+  BOOT_DISK_GB="${BOOT_DISK_GB:-150}"
+  CPU_BOOT_DISK_GB="${CPU_BOOT_DISK_GB:-80}"
   BOOT_DISK_TYPE="${BOOT_DISK_TYPE:-pd-balanced}"
   IMAGE_PROJECT="${IMAGE_PROJECT:-deeplearning-platform-release}"
   IMAGE_FAMILY="${IMAGE_FAMILY:-}"
@@ -78,7 +79,7 @@ load_config() {
     *) die "PROVISIONING must be SPOT or STANDARD, got '$PROVISIONING'" ;;
   esac
   local v
-  for v in USD_PER_HOUR MAX_USD BOOT_DISK_GB CPU_USD_PER_HOUR; do
+  for v in USD_PER_HOUR MAX_USD BOOT_DISK_GB CPU_BOOT_DISK_GB CPU_USD_PER_HOUR; do
     printf '%s' "${!v}" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || die "$v must be a number, got '${!v}'"
   done
   [ -z "$MAX_RUN_HOURS" ] || printf '%s' "$MAX_RUN_HOURS" | grep -Eq '^[0-9]+$' || die "MAX_RUN_HOURS must be a whole number or empty"
@@ -218,21 +219,21 @@ else:
 }
 
 # The four stages and what each one means. Sets:
-#   VM MACHINE EXP ORCH_STAGE NEEDS_GPU RATE CAP PROV HOURS
+#   VM MACHINE EXP ORCH_STAGE NEEDS_GPU RATE CAP PROV HOURS DISK_GB
 stage_vars() {
   case "$1" in
     rehearsal)
       VM="$REHEARSAL_VM"; MACHINE="$CPU_MACHINE_TYPE"; EXP="configs/rehearsal.yaml"; ORCH_STAGE="all"
-      NEEDS_GPU=0; RATE="$CPU_USD_PER_HOUR"; CAP="3"; PROV="STANDARD"; HOURS="3" ;;
+      NEEDS_GPU=0; RATE="$CPU_USD_PER_HOUR"; CAP="3"; PROV="STANDARD"; HOURS="3"; DISK_GB="$CPU_BOOT_DISK_GB" ;;
     data)
       VM="$REHEARSAL_VM"; MACHINE="$CPU_MACHINE_TYPE"; EXP="$EXPERIMENT"; ORCH_STAGE="data"
-      NEEDS_GPU=0; RATE="$CPU_USD_PER_HOUR"; CAP="3"; PROV="STANDARD"; HOURS="4" ;;
+      NEEDS_GPU=0; RATE="$CPU_USD_PER_HOUR"; CAP="3"; PROV="STANDARD"; HOURS="4"; DISK_GB="$CPU_BOOT_DISK_GB" ;;
     gpu-check)
       VM="$VM_NAME"; MACHINE="$GPU_MACHINE_TYPE"; EXP="$EXPERIMENT"; ORCH_STAGE="preflight"
-      NEEDS_GPU=1; RATE="$USD_PER_HOUR"; CAP="$MAX_USD"; PROV="$PROVISIONING"; HOURS="3" ;;
+      NEEDS_GPU=1; RATE="$USD_PER_HOUR"; CAP="$MAX_USD"; PROV="$PROVISIONING"; HOURS="3"; DISK_GB="$BOOT_DISK_GB" ;;
     full)
       VM="$VM_NAME"; MACHINE="$GPU_MACHINE_TYPE"; EXP="$EXPERIMENT"; ORCH_STAGE="all"
-      NEEDS_GPU=1; RATE="$USD_PER_HOUR"; CAP="$MAX_USD"; PROV="$PROVISIONING"; HOURS="$(max_run_hours "$USD_PER_HOUR")" ;;
+      NEEDS_GPU=1; RATE="$USD_PER_HOUR"; CAP="$MAX_USD"; PROV="$PROVISIONING"; HOURS="$(max_run_hours "$USD_PER_HOUR")"; DISK_GB="$BOOT_DISK_GB" ;;
     *) die "unknown stage '$1' (use rehearsal, data, gpu-check or full)" ;;
   esac
 }

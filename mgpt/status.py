@@ -72,6 +72,7 @@ def collect_status(exp: Experiment, reader: _Reader, now: float | None = None) -
             "last_error": entry.get("last_error") if queue_state == "failed" else status.get("error"),
             "last_checkpoint_step": status.get("last_checkpoint_step"),
             "checkpoint_age_s": _age(status.get("last_checkpoint_utc"), now),
+            "checkpoint_seconds": status.get("last_checkpoint_seconds"),
             "heartbeat_age_s": _age(status.get("updated_utc"), now),
             "mirror_failures": (status.get("mirror") or {}).get("consecutive_failures", 0),
             "micro_batch_size": status.get("micro_batch_size"), "compiled": status.get("compiled"),
@@ -99,6 +100,10 @@ def collect_status(exp: Experiment, reader: _Reader, now: float | None = None) -
         if beats and min(beats) > STALE_AFTER_S:
             warnings.append(f"no heartbeat for {human_duration(min(beats))}: the machine is stopped, preempted or hung "
                             f"(cloud/status.sh shows which; cloud/watch.sh restarts it)")
+    if active and (active["checkpoint_seconds"] or 0) > 15:
+        warnings.append(f"saving a checkpoint takes {active['checkpoint_seconds']:.0f}s. A preempted VM gets about 30 seconds, so "
+                        f"the save-on-preemption may not always finish; the regular checkpoints (every ~10 minutes) still "
+                        f"bound what a preemption can cost")
     if active and active["mirror_failures"] >= 3:
         warnings.append(f"the last {active['mirror_failures']} mirror uploads failed: checkpoints are only on the VM's disk right now")
     for r in runs:
@@ -152,6 +157,8 @@ def render(s: dict) -> str:
             ckpt = f"step {r['last_checkpoint_step']}"
             if r["checkpoint_age_s"] is not None:
                 ckpt += f", {human_duration(r['checkpoint_age_s'])} ago"
+            if r["checkpoint_seconds"] is not None:
+                ckpt += f" (took {r['checkpoint_seconds']:.0f}s)"
         extra = f"  ({r['failures']} failure(s))" if r["failures"] and r["queue_state"] != "failed" else ""
         lines.append(f"  {r['run']:<22} {state[:10]:<10} {progress:<18} {val:>9} {rate:>10} {eta:>8}  {ckpt}{extra}")
     lines.append("")
