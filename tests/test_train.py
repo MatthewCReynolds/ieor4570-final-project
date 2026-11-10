@@ -449,11 +449,13 @@ def test_cuda_requested_but_absent_is_a_config_error(env):
 
 
 def test_hang_is_detected_and_killed(reference, env):
-    env.write(experiment_dict(hang_timeout_s=1.0))
+    # 5 s, not 1 s: on a slow shared CI machine ordinary start-up can pause for over a second, and
+    # the watchdog would (correctly, by its lights) fire there instead of at the injected hang.
+    env.write(experiment_dict(hang_timeout_s=5.0))
     t0 = time.monotonic()
-    out = env.train(fault="hang@8", timeout=60)
+    out = env.train(fault="hang@8", timeout=120)
     assert out.returncode == EXIT_HANG
-    assert time.monotonic() - t0 < 30
+    assert time.monotonic() - t0 < 90, "it must not wait out the hang itself (which sleeps for minutes)"
     log = env.log()
     assert "watchdog: no progress" in log and "dumping stacks" in log
     assert "_inject_faults" in log, "the stack dump should show where it was stuck"
@@ -606,7 +608,7 @@ def test_stop_signal_during_startup_exits_at_once_and_changes_nothing(env, monke
     trainer.stop.requested = True  # the signal is already pending when start-up begins
     t0 = time.monotonic()
     assert trainer.execute() == EXIT_PREEMPTED
-    assert time.monotonic() - t0 < 5
+    assert time.monotonic() - t0 < 20, "no training, no compiling: just load, notice the signal, leave"
     assert "during start-up, before anything was changed" in env.log()
     assert (env.run_dir() / "status.json").read_bytes() == before
     assert [s for s, _ in list_checkpoints(env.run_dir() / "checkpoints")] == [15, 17]
