@@ -31,6 +31,10 @@ procedure in `docs/RUNBOOK.md`.
   its newest checkpoint corrupted, or with its whole disk deleted (restored from the mirror) ends with
   weights bit-identical to an undisturbed run. Same through the run queue, including "machine destroyed in
   the middle of run 2, new machine finishes the experiment".
+- The HellaSwag scorer agrees with the published number for OpenAI's GPT-2: 28.9% ± 0.9 on 2,500 items
+  spread evenly through the validation set, against 29.6% published for all 10,042. (The full set was not
+  run locally, it takes too long on a laptop; the real run scores GPT-2 on all of it as a reference row.)
+  On 49k tokens of FineWeb-edu validation text the same weights give a loss of 3.20 nats/token.
 - The real data path works end to end at small scale on a laptop: FineWeb-edu file listing and download at
   the pinned commit, GPT-2 tokenisation, HellaSwag (10,042 items), five toy rungs trained on real text.
   Tokenising runs at about 3.4M tokens/s on a 10-core laptop, so the 3B-token build is minutes there and
@@ -82,6 +86,10 @@ having written them first.
    trusting it, puts a timeout on every wait, and falls back to tokenising in-process.
 8. *A wrong test, not a wrong model.* A sanity check assumed GPT-2 small continues "The capital of France
    is" with " Paris". It says " the". The check now compares against the reference model's ranking.
+9. *"The first N examples" is not a sample.* A quick HellaSwag check on the first 1,500 items gave GPT-2
+   34.3%, five points above the published figure. The scorer was fine: the file is sorted by source, and
+   the first 3,243 items are all ActivityNet, which is the easier half. Subsets are now taken evenly
+   through the file. Worth remembering for any "let's just evaluate on a slice" shortcut later.
 
 **Independent review.** After the suite was green, two reviewers who had not written the code read it
 cold: one the cloud scripts, one the Python failure paths and the model maths. Both were asked for defects

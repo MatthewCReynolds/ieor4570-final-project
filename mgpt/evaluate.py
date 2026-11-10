@@ -93,10 +93,11 @@ def estimate_val_loss(
 def load_hellaswag(path: Path, limit: int = 0) -> list[dict]:
     """All examples, or ``limit`` of them spread evenly through the file.
 
-    Evenly, not "the first N": the validation file is sorted by source (about
-    3,200 ActivityNet items, then 6,800 WikiHow items), and models score very
-    differently on the two. OpenAI's GPT-2 gets 34% on the first 1,500 and
-    about 30% overall, so a head-of-file subset would flatter every model.
+    Evenly, not "the first N": the validation file is sorted by source (3,243
+    ActivityNet items, then 6,799 WikiHow items), and models score very
+    differently on the two. With this code OpenAI's GPT-2 scores 34.3% on the
+    first 1,500 items but 28.9% on 2,500 spread evenly (published figure for
+    all 10,042: 29.6%), so a head-of-file subset would flatter every model.
     """
     with open(path, encoding="utf-8") as f:
         examples = json.load(f)["examples"]
