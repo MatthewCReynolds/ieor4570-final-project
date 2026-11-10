@@ -1,0 +1,63 @@
+# Cloud rehearsal: toy models, but the REAL data path and the REAL bucket.
+#
+# Run this on a cheap CPU VM (cloud/launch.sh rehearsal) before spending
+# anything on a GPU. It downloads one FineWeb-edu file, tokenises a few million
+# tokens, tokenises HellaSwag, trains five toy rungs, mirrors everything to the
+# bucket and shuts the VM down. If this works end to end, the only thing left
+# untested for the real run is the GPU itself -- and `launch.sh gpu-check`
+# covers that.
+
+name: rehearsal
+
+data:
+  name: fineweb-edu-rehearsal
+  kind: hf_parquet
+  repo: HuggingFaceFW/fineweb-edu
+  revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9
+  prefix: sample/10BT
+  train_tokens: 3000000
+  val_tokens: 300000
+  shard_tokens: 1000000
+
+orchestration:
+  max_failures_per_run: 2
+  require_mirror: true
+
+defaults:
+  model:
+    vocab_size: 50257
+    block_size: 128
+    n_layer: 2
+    n_head: 4
+    n_embd: 64
+  train:
+    max_tokens: 614400          # 300 steps of 16 x 128 tokens: a couple of minutes per run on a CPU VM,
+    batch_size: 16              # long enough to practise stopping the VM mid-run (RUNBOOK step 7)
+    micro_batch_size: 8
+    seq_len: 128
+    max_lr: 0.002
+    warmup_steps: 20
+    eval_interval: 50
+    eval_sequences: 32
+    hellaswag: true
+    hellaswag_examples: 100     # a slice is enough to prove the path works
+    sample_tokens: 32
+    log_interval: 5
+    checkpoint_interval_s: 20
+    checkpoint_interval_steps: 50
+    mirror_interval_s: 15
+    device: auto
+    amp: auto
+    compile: false
+    hang_timeout_s: 900
+
+runs:
+  - name: r0-baseline
+  - name: r1-rope
+    model: {pos_encoding: rope}
+  - name: r2-rmsnorm
+    model: {pos_encoding: rope, norm: rmsnorm}
+  - name: r3-swiglu
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: swiglu}
+  - name: r4-mla
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: swiglu, attention: mla}

@@ -1,0 +1,134 @@
+# Research log
+
+Running notes, newest entry first. Two tracks are kept apart on purpose:
+
+- **Method**: what we learned about the tooling and the way of working (the pipeline, the tests, the cloud
+  setup). Useful for anyone doing this again.
+- **Findings**: what we learned about the models. This is what the report will be about.
+
+Negative results and dead ends go in. A discarded idea that is written down does not get tried twice.
+
+---
+
+## 2026-11-10 — Day 0: pipeline built and verified locally; nothing trained for real yet
+
+### Method
+
+**What exists now.** The full pipeline: model with four switches (plus MoE), restartable data build,
+trainer, run queue, preflight, status, report, and the cloud scripts. Design in `docs/DESIGN.md`, cloud
+procedure in `docs/RUNBOOK.md`.
+
+**What is verified, and how.**
+
+- The baseline is GPT-2, not something GPT-2-shaped: OpenAI's released weights load into our model with no
+  missing or unexpected tensors, and its logits match the reference implementation (max abs diff under 2e-3
+  on random tokens; identical top-20 next-token ranking on a real prompt). Parameter count 124,439,808.
+- Parameter counts of all five rungs match numbers worked out by hand before running the code.
+- Every rung: causal (changing token *t* changes nothing before *t*), uses position information, gives
+  every parameter a non-zero gradient, can memorise a batch, runs under bf16 autocast, and traces through
+  `torch.compile`'s front end as a single graph with zero graph breaks.
+- Resume is exact. Training stopped by a flag, by a real SIGTERM, by `kill -9`, by an injected crash, with
+  its newest checkpoint corrupted, or with its whole disk deleted (restored from the mirror) ends with
+  weights bit-identical to an undisturbed run. Same through the run queue, including "machine destroyed in
+  the middle of run 2, new machine finishes the experiment".
+- The real data path works end to end at small scale on a laptop: FineWeb-edu file listing and download at
+  the pinned commit, GPT-2 tokenisation, HellaSwag (10,042 items), five toy rungs trained on real text.
+  Tokenising runs at about 3.4M tokens/s on a 10-core laptop, so the 3B-token build is minutes there and
+  should be well under an hour on the 8-vCPU cloud machine. (The cloud figure is an estimate.)
+
+**What is NOT verified.** Being exact about this matters more than the list above.
+
+- **Nothing has run on Google Cloud.** The cloud scripts are tested against a stand-in `gcloud`, and their
+  flags were checked against the real CLI's help text. `cloud/startup.sh` in particular has never executed
+  anywhere. The rehearsal stage exists to close this gap for ten cents and must not be skipped.
+- **Nothing has run on a GPU.** bf16 on CUDA, fused AdamW, flash attention, real `torch.compile` code
+  generation, and memory use at 64 x 1024 are all untested. The GPU-check stage is where these get tested.
+- **All throughput and cost figures for the real run are estimates** (roughly 150-190k tokens/s on an A100,
+  from published nanoGPT-style numbers, not from our code).
+- Exactness of resume is proven on CPU with one thread. On a GPU expect "numerically very close", not
+  bit-identical.
+
+**Things that went wrong today, and what they changed.** Mostly found by tests, which is the argument for
+having written them first.
+
+1. *A checkpoint that saves but cannot be loaded.* `torch.__version__` is a `str` subclass; the safe loader
+   (`weights_only=True`) refuses it. Every checkpoint would have written fine and failed on the first
+   resume. Caught by the first resume test. Fix: store `str(...)`, and `save_checkpoint` now refuses any
+   payload the loader would refuse (`assert_loadable`), so this class of bug fails at save time.
+2. *CPU results depend on the number of threads.* Runs with 1, 2 and 4 threads differ in the last bit of the
+   loss at roughly one step in ten, and the weights drift apart from there. Interrupted and uninterrupted
+   runs are identical *at the same thread count*. The exactness tests are pinned to one thread. One
+   unexplained event: a single bit-level mismatch at two threads, early on, that did not reproduce when
+   the same test sequence was re-run. Not chased further; with one thread, six consecutive passes of the
+   21 interruption tests were clean.
+3. *HellaSwag's usual download location is gone.* The GitHub repository returns HTTP 451 (DMCA takedown,
+   2026-09-14). We use the Hugging Face copy at a pinned commit, tokenise it once, and keep it in our
+   bucket. HellaSwag is now treated as optional everywhere: if it cannot be fetched, runs report
+   validation loss only instead of failing.
+4. *Default PyTorch needs a newer driver than cloud images may have.* The current PyPI build for Linux
+   bundles CUDA 13. We pin torch 2.14.1 with the CUDA 12.6 build, which runs on any driver from 525 up.
+5. *`torch.compile` cannot generate code on this laptop* (compiler too old), so real compilation is untested
+   locally. The fallback to eager mode was therefore exercised for real, and the result file records
+   `compiled: true/false` per run so a silent fallback on the GPU cannot go unnoticed.
+6. *Editing the experiment file while the queue was running changed later runs.* Done by accident during
+   the local rehearsal: the last rung trained 300 steps where the others had trained 100, and nothing
+   complained. Two fixes: the orchestrator freezes a copy of the file at launch and gives that to every
+   run, and it refuses to treat a run as finished if it was trained under different settings than the
+   file has now.
+7. *A worker pool that hangs forever without an error.* A tokenisation benchmark launched from a script
+   on stdin sat at zero progress for ten minutes: the worker processes could not re-import the launching
+   script, died at start-up, and the pool silently respawned them in a loop. The real entry points are not
+   affected, but the failure mode is real, so the tokeniser now tests its pool with a real job before
+   trusting it, puts a timeout on every wait, and falls back to tokenising in-process.
+8. *A wrong test, not a wrong model.* A sanity check assumed GPT-2 small continues "The capital of France
+   is" with " Paris". It says " the". The check now compares against the reference model's ranking.
+
+**Working notes.**
+
+- The test-suite takes about five minutes because the fault tests launch real training subprocesses. The
+  fast subset (`-m "not slow"`) is about 40 seconds and is what `cloud/launch.sh` runs before every launch.
+- Fault injection (`MGPT_FAULT=crash@12` and friends) turned out to be the most useful single piece of
+  test tooling: it makes "kill it at step 23 and check the result" a one-line test.
+
+### Findings
+
+**No real results yet.** No rung has been trained at real size on real data.
+
+What we do know about the objects under study, from counting rather than training:
+
+| Run | Parameters | of which attention | KV-cache numbers per token |
+|---|---:|---:|---:|
+| r0-baseline | 124,439,808 | 28,348,416 | 18,432 |
+| r1-rope | 123,653,376 | 28,348,416 | 18,432 |
+| r2-rmsnorm | 123,634,176 | 28,348,416 | 18,432 |
+| r3-swiglu | 123,646,464 | 28,348,416 | 18,432 |
+| r4-mla | 118,612,992 | 23,314,944 | 3,456 |
+| x2-moe | 231,938,928 | 23,314,944 | 3,456 |
+
+- The first four rungs are within 0.7% of each other in size, so loss differences among them are not a
+  parameter-count effect. MLA is 4% smaller and has a 5.3x smaller cache; it should be judged on "how much
+  loss, if any, does that cost", not on loss alone.
+- SwiGLU at width 8/3 matches the GELU MLP's weight count exactly (3 x 768 x 2048 = 2 x 768 x 3072).
+
+**Toy numbers, recorded only so nobody mistakes them for evidence.** The laptop smoke run (137k-parameter
+models, a synthetic Markov-chain "language", 150 steps, one seed) ended at validation losses of 2.50
+(baseline), 2.42 (+RoPE), 2.41 (+RMSNorm), 2.14 (+SwiGLU), 2.15 (+MLA), against a floor of 1.39. The
+rehearsal on real text (3.3M-parameter models, 100 steps) put every rung between 7.6 and 7.8 with HellaSwag
+at chance. These say the pipeline learns and the plumbing works. They say nothing about GPT-2-sized models
+on real text.
+
+**Open questions to settle before or during the real run.**
+
+- Token budget per run. 2.0B is the default; the GPU check prints what that costs. More tokens means
+  cleaner separation between rungs; fewer leaves money for the second seed.
+- Is there budget for `x1-baseline-seed2`? Without it we have no measured noise floor, and any gap between
+  rungs smaller than "a few hundredths of a nat" will have to be reported as inconclusive.
+- Write down what we expect each rung to do **before** seeing results, so the write-up can say which
+  outcomes were surprises. (To do: both of us, a sentence each per rung.)
+
+**Next.**
+
+1. Request GPU quota (it has a waiting time). Then RUNBOOK steps 1-6.
+2. Rehearsal on a CPU VM; record here what broke, because something will.
+3. Send the one-paragraph proposal by the second-to-last class.
+4. GPU check; fix the token budget; full run.

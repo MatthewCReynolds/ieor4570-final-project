@@ -1,0 +1,31 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
+          enable-cache: true
+
+      # Installs exactly what uv.lock pins -- on Linux that is the CUDA 12.6 build of
+      # torch, the same wheels the cloud VM installs (it simply runs on CPU here).
+      - name: Install the locked environment
+        run: uv sync --frozen
+
+      # Everything except the tests that download hundreds of MB (OpenAI's GPT-2 weights).
+      - name: Run the test-suite
+        run: uv run pytest -m "not heavy" --durations=15

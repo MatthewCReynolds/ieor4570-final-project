@@ -1,0 +1,62 @@
+# Laptop smoke test: the whole ladder (plus MoE) on toy models and synthetic
+# data. No downloads, no GPU, finishes in about a minute on a CPU.
+#
+#   uv run python -m mgpt.orchestrate --experiment configs/smoke.yaml --work-dir work
+#
+# It exercises every code path the real experiment uses -- data shards and
+# checksums, checkpoints, resume, evaluation, the run queue, the report --
+# just at a size where mistakes are free.
+
+name: smoke
+
+data:
+  name: synthetic-smoke
+  kind: synthetic
+  vocab_size: 512
+  train_tokens: 400000
+  val_tokens: 40000
+  shard_tokens: 100000
+  hellaswag: false
+
+orchestration:
+  max_failures_per_run: 2
+
+defaults:
+  model:
+    vocab_size: 512
+    block_size: 64
+    n_layer: 2
+    n_head: 4
+    n_embd: 64
+  train:
+    max_tokens: 153600         # 150 steps of 16 x 64 tokens
+    batch_size: 16
+    micro_batch_size: 8
+    seq_len: 64
+    max_lr: 0.003
+    warmup_steps: 10
+    eval_interval: 50
+    eval_sequences: 64
+    hellaswag: false
+    sample_tokens: 0
+    log_interval: 10
+    checkpoint_interval_s: 30
+    checkpoint_interval_steps: 50
+    mirror_interval_s: 5
+    device: cpu
+    amp: "off"
+    compile: false
+    hang_timeout_s: 300
+
+runs:
+  - name: r0-baseline
+  - name: r1-rope
+    model: {pos_encoding: rope}
+  - name: r2-rmsnorm
+    model: {pos_encoding: rope, norm: rmsnorm}
+  - name: r3-swiglu
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: swiglu}
+  - name: r4-mla
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: swiglu, attention: mla}
+  - name: x2-moe
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: moe, attention: mla, moe_n_routed: 4}

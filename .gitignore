@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Everything a run produces lives under work/ (data shards, checkpoints, logs).
+# Results worth keeping are copied into results/ by cloud/fetch_results.sh.
+work/
+results/**/checkpoints/
+*.pt
+*.npy
+*.parquet
+
+# Your personal cloud settings (project id, bucket). Copy config.env.example.
+cloud/config.env
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

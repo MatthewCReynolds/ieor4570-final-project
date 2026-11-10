@@ -1,0 +1,93 @@
+# The real experiment: GPT-2 small (124M), one modern component added per rung.
+#
+# Every run trains on the same token budget, the same batches in the same
+# order, with the same optimiser recipe. The ONLY thing that changes from one
+# rung to the next is a single model switch -- tests/test_config.py enforces
+# that, so a stray edit here cannot quietly confound the comparison.
+#
+# The one number you are likely to change is train.max_tokens (the fixed
+# compute budget per run). The GPU preflight prints what each choice costs.
+
+name: ladder
+
+data:
+  name: fineweb-edu-3b
+  kind: hf_parquet
+  repo: HuggingFaceFW/fineweb-edu
+  revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9   # pinned dataset commit
+  prefix: sample/10BT
+  train_tokens: 3000000000     # tokenised once; must be >= max_tokens to stay under one epoch
+  val_tokens: 10000000
+  shard_tokens: 100000000
+
+orchestration:
+  max_failures_per_run: 2      # a run that crashes twice is marked failed and the queue moves on
+  require_cuda: true           # refuse to start a real run on a machine with no GPU
+  require_mirror: true         # refuse to start if the bucket is not writable
+  reference_gpt2: true         # also score OpenAI's GPT-2 weights with the same eval code
+  # usd_per_hour / max_usd come from cloud/config.env when launched on GCP.
+
+defaults:
+  model:                       # GPT-2 small
+    vocab_size: 50257
+    block_size: 1024
+    n_layer: 12
+    n_head: 12
+    n_embd: 768
+    dropout: 0.0
+    bias: true
+  train:
+    max_tokens: 2000000000     # <- the fixed budget per run (7,630 steps of 262,144 tokens)
+    batch_size: 256            # sequences per optimizer step
+    micro_batch_size: 64       # memory knob only; halved automatically on out-of-memory
+    seq_len: 1024
+    max_lr: 0.0006
+    min_lr_ratio: 0.1
+    warmup_steps: 400
+    weight_decay: 0.1
+    beta1: 0.9
+    beta2: 0.95
+    grad_clip: 1.0
+    seed: 1337
+    eval_interval: 250
+    eval_sequences: 1280       # ~1.3M validation tokens per periodic eval
+    final_eval_sequences: 0    # 0 = whole validation split at the end
+    hellaswag: true
+    checkpoint_interval_s: 600
+    keep_checkpoints: 2
+    device: cuda
+    amp: bf16
+    compile: true
+
+runs:
+  - name: r0-baseline
+    notes: Vanilla GPT-2 small - learned positions, LayerNorm, GELU MLP, standard attention.
+
+  - name: r1-rope
+    notes: + rotary position embeddings (replaces learned absolute positions).
+    model: {pos_encoding: rope}
+
+  - name: r2-rmsnorm
+    notes: + RMSNorm (replaces LayerNorm).
+    model: {pos_encoding: rope, norm: rmsnorm}
+
+  - name: r3-swiglu
+    notes: + SwiGLU feed-forward at matched parameter count (replaces GELU MLP).
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: swiglu}
+
+  - name: r4-mla
+    notes: + DeepSeek-V2 multi-head latent attention (replaces standard attention).
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: swiglu, attention: mla}
+
+  # ---- optional extras, off by default. Flip `enabled` only if the budget allows. ----
+
+  - name: x1-baseline-seed2
+    enabled: false
+    notes: Baseline again with a different seed - measures run-to-run noise, i.e. how big a gap between rungs has to be before it means anything.
+    train: {seed: 2024}
+
+  - name: x2-moe
+    enabled: false
+    notes: Stretch goal - DeepSeekMoE-style mixture of experts in place of the dense SwiGLU. Checkpoints are ~2x larger.
+    model: {pos_encoding: rope, norm: rmsnorm, mlp: moe, attention: mla}
+    train: {compile: false}

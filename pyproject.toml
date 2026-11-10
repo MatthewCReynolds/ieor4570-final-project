@@ -1,0 +1,60 @@
+[project]
+name = "mgpt"
+version = "0.1.0"
+description = "GPT-2 modernization ladder: train a vanilla GPT-2 baseline, add modern components one at a time, measure what each buys at a fixed token budget."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    # Pinned on purpose. On Linux this resolves to the CUDA 12.6 build (see
+    # [tool.uv.sources] below), which runs on any NVIDIA driver >= 525 -- i.e.
+    # every Deep Learning VM image from the last few years. The default PyPI
+    # build of newer torch needs CUDA 13 and a much newer driver.
+    "torch==2.14.1",
+    "numpy>=1.26",
+    "tiktoken>=0.7",
+    "pyarrow>=15",
+    "huggingface_hub>=0.24",
+    "safetensors>=0.4",
+    "pyyaml>=6",
+    "matplotlib>=3.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    # Only used by the opt-in test that checks our baseline against the
+    # reference GPT-2 implementation logit-for-logit.
+    "transformers>=4.44",
+]
+
+# Not an installable package: everything is run from the repo root
+# (`uv run python -m mgpt.<module>`), which keeps the VM setup to `uv sync`.
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q -m 'not network and not heavy'"
+markers = [
+    "slow: takes more than a few seconds (subprocess training runs, full-size model builds)",
+    "network: needs internet for a small download (tokenizer vocabulary); run with -m 'not heavy'",
+    "heavy: downloads hundreds of MB (OpenAI GPT-2 weights, HellaSwag); run with -m heavy",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B905"]
