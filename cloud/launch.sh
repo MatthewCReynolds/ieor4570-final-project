@@ -118,11 +118,11 @@ META="$META,mgpt-experiment=$EXP,mgpt-exp-name=$EXP_NAME,mgpt-stage=$ORCH_STAGE,
 META="$META,mgpt-usd-per-hour=$RATE,mgpt-max-usd=$CAP,mgpt-keep-alive=${KEEP_ALIVE:-0}"
 # RETRY_FAILED=1: give runs that were marked failed another go. Sent as a fresh token so that it is
 # acted on once, not again at every reboot of the VM.
-RETRY_TOKEN=""
+# (When not asked for, the key is simply not sent: an older token still stored on the VM has already
+# been used up, so it does nothing.)
 if [ "${RETRY_FAILED:-0}" = "1" ]; then
-  RETRY_TOKEN="retry-$(date +%s)"
+  META="$META,mgpt-retry-token=retry-$(date +%s)"
 fi
-META="$META,mgpt-retry-token=$RETRY_TOKEN"
 
 if [ "$STATUS" = "NOT_FOUND" ]; then
   args=(compute instances create "$VM" --zone "$ZONE" --machine-type "$MACHINE"

@@ -533,8 +533,11 @@ def test_cost_is_accumulated_at_each_sessions_own_price(lab):
     second = lab.state()
     added_seconds = second["billed_seconds"] - first["billed_seconds"]
     assert added_seconds > 2, "the preflight session should take a few seconds"
-    assert second["billed_usd"] == pytest.approx(first["billed_usd"] + 10 * added_seconds, abs=3.0)
-    assert second["billed_usd"] > 5 * second["billed_seconds"], "not re-priced at one flat rate"
+    # The exact arithmetic is pinned down by the fake-clock test below. Here, with real clocks: the new
+    # seconds are (almost all) at the new price -- on Linux the short gap between the two processes is
+    # machine time too, billed at the old price -- and the first session's seconds were not re-priced.
+    added_usd = second["billed_usd"] - first["billed_usd"]
+    assert 5 * added_seconds < added_usd <= 10 * added_seconds + 3
 
 
 def test_crash_loop_without_progress_gives_up(lab):

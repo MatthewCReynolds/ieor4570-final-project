@@ -31,7 +31,9 @@ OpenAI's released GPT-2 scored with the same code.
 | Model, data pipeline, trainer, run queue, report | written and tested locally (CPU) |
 | Baseline is really GPT-2 | verified: OpenAI's weights loaded into our model match the reference implementation's logits |
 | Real data path (FineWeb-edu download, GPT-2 tokenizer, HellaSwag) | verified locally at small scale |
-| Cloud scripts | tested against a stand-in for `gcloud`; **not yet run on real Google Cloud** |
+| The locked Linux environment the VM installs (CUDA 12.6 build of PyTorch) | installs and passes the test-suite in CI, on CPU |
+| Cloud scripts | tested against a stand-in for `gcloud`, and reviewed independently; **not yet run on real Google Cloud** |
+| Anything on a GPU | **not yet run.** First contact is the runbook's GPU-check stage |
 | The experiment itself | **not yet run.** No results yet. |
 
 ## Try it on a laptop

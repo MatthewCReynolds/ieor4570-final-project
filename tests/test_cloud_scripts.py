@@ -156,7 +156,6 @@ def test_launch_full_creates_the_right_vm_and_ships_the_commit(cloud):
         "install-nvidia-driver": "True", "mgpt-bucket": "my-bucket", "mgpt-prefix": "mgpt", "mgpt-code": sha,
         "mgpt-experiment": "configs/ladder.yaml", "mgpt-exp-name": "ladder", "mgpt-stage": "all",
         "mgpt-needs-gpu": "1", "mgpt-usd-per-hour": "1.50", "mgpt-max-usd": "60", "mgpt-keep-alive": "0",
-        "mgpt-retry-token": "",
     }
     assert flags["--metadata-from-file"].startswith("startup-script=")
     assert "cloud/watch.sh" in out.stdout and "KEEP THIS RUNNING" in out.stdout

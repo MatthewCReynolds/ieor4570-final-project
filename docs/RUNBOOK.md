@@ -331,7 +331,7 @@ What normal looks like:
   (`took 6s`). Glance at this early on: a preempted VM gets about 30 seconds to save, so anything
   under ~15 s is comfortable. If it is much more, a preemption costs up to ten minutes of work instead
   of none; nothing worse.
-- On spot, now and then: `VM is stopped but left no note ... Restarting it (n/40)`. A few minutes later the
+- On spot, now and then: `VM is stopped but left no note ... Restarting it (restart n of at most 40)`. A few minutes later the
   same run continues from its last checkpoint. Each preemption costs up to ten minutes of work plus a reboot.
 - `could not start it (usually no spare capacity ...)` means Google has no spot A100 free right now. The
   watcher keeps trying. If this goes on for hours, see Troubleshooting.

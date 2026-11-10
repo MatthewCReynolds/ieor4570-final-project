@@ -87,10 +87,15 @@ def test_hellaswag_on_a_real_model_is_chance_level_and_restores_train_mode():
     assert model.training
 
 
-def test_load_hellaswag_limit(tmp_path):
+def test_load_hellaswag_subset_is_spread_through_the_file(tmp_path):
+    """The real file is sorted by source, and the sources differ in difficulty: a subset must not be its head."""
     path = tmp_path / "hs.json"
-    path.write_text(json.dumps({"examples": [{"ctx": [1], "endings": [[1]] * 4, "label": 0}] * 10}))
-    assert len(load_hellaswag(path)) == 10 and len(load_hellaswag(path, 3)) == 3
+    path.write_text(json.dumps({"examples": [{"ctx": [i], "endings": [[1]] * 4, "label": 0} for i in range(100)]}))
+    assert len(load_hellaswag(path)) == 100 and len(load_hellaswag(path, 0)) == 100 and len(load_hellaswag(path, 500)) == 100
+    picked = [ex["ctx"][0] for ex in load_hellaswag(path, 10)]
+    assert picked == [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+    assert [ex["ctx"][0] for ex in load_hellaswag(path, 3)] == [0, 33, 66]
+    assert load_hellaswag(path, 10) == load_hellaswag(path, 10), "deterministic"
 
 
 def test_val_loss_matches_a_manual_computation(tmp_path):

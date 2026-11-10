@@ -18,7 +18,8 @@ What this guarantees:
   retried; the result is mathematically unchanged.
 
 Exit codes are defined in mgpt.utils (0 done, 75 stopped-and-resumable, 2 bad
-config, 3 hang, 4 non-finite, 1 anything else).
+config, 3 hang, 4 non-finite, 6 mirror unreachable so nothing was started,
+1 anything else).
 """
 
 from __future__ import annotations

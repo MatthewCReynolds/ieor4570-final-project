@@ -91,9 +91,18 @@ def estimate_val_loss(
 
 
 def load_hellaswag(path: Path, limit: int = 0) -> list[dict]:
+    """All examples, or ``limit`` of them spread evenly through the file.
+
+    Evenly, not "the first N": the validation file is sorted by source (about
+    3,200 ActivityNet items, then 6,800 WikiHow items), and models score very
+    differently on the two. OpenAI's GPT-2 gets 34% on the first 1,500 and
+    about 30% overall, so a head-of-file subset would flatter every model.
+    """
     with open(path, encoding="utf-8") as f:
         examples = json.load(f)["examples"]
-    return examples[:limit] if limit > 0 else examples
+    if limit <= 0 or limit >= len(examples):
+        return examples
+    return [examples[(i * len(examples)) // limit] for i in range(limit)]
 
 
 @torch.no_grad()

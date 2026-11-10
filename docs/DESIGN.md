@@ -135,7 +135,11 @@ plus 8 routed experts of which the top 2 run per token, each expert a SwiGLU of
 width 682, so the *active* width per token matches the dense layer while total
 parameters roughly double. Gates are the un-renormalised softmax scores; an
 expert-level balance loss (coefficient 0.01) discourages routing collapse. The
-auxiliary loss is optimised but never included in reported losses.
+auxiliary loss is optimised but never included in reported losses. One wrinkle:
+the balance loss is computed per forward pass, so for this run (only) the
+micro-batch size is part of the objective rather than a pure memory setting.
+It is therefore fixed in the run's identity, and if the trainer has to halve it
+after an out-of-memory error the result file records the size actually used.
 
 ## What this design cannot tell you
 
