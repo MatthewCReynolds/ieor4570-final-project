@@ -70,21 +70,28 @@ def loss_at_time(curve: list[dict], t: float) -> float | None:
     return pts[-1][1]
 
 
-def tokens_at_loss(curve: list[dict], target: float) -> float | None:
-    """Training tokens at which the learning curve first reaches ``target`` (linearly interpolated), or None.
+def x_at_loss(curve: list[dict], target: float, key: str = "tokens") -> float | None:
+    """Where on the x axis (``key``: "tokens" or "train_time_s") a learning curve reaches ``target`` for good.
 
-    Uses the periodic "val" points only (one fixed evaluation subset), so ``target`` must come from the same
-    kind of point. Nothing is extrapolated: a run that never gets there returns None.
+    "For good" means the curve is at or below ``target`` at every later evaluation too, so one lucky noisy
+    evaluation that dips under the target and bounces back does not count. The crossing is linearly
+    interpolated between the last evaluation above the target and the one after it. Nothing is extrapolated:
+    a curve that is still above the target at its last point returns None. Uses the periodic "val" points
+    only (one fixed evaluation subset), so ``target`` must come from the same kind of point.
     """
-    pts = sorted((float(r["tokens"]), float(r["val_loss"])) for r in curve)
-    if not pts:
+    pts = sorted((float(r[key]), float(r["val_loss"])) for r in curve if key in r and "val_loss" in r)
+    if not pts or pts[-1][1] > target:
         return None
-    if pts[0][1] <= target:
-        return pts[0][0]
-    for (t0, l0), (t1, l1) in zip(pts, pts[1:]):
-        if l1 <= target:
-            return t0 + (l0 - target) / (l0 - l1) * (t1 - t0)  # here l0 > target >= l1
-    return None
+    above = [i for i, (_, loss) in enumerate(pts) if loss > target]
+    if not above:
+        return pts[0][0]  # at or below the target from the first evaluation on
+    i = above[-1]  # last point above the target; pts[i + 1] exists because the last point is not above it
+    (x0, l0), (x1, l1) = pts[i], pts[i + 1]
+    return x0 + (l0 - target) / (l0 - l1) * (x1 - x0)
+
+
+def tokens_at_loss(curve: list[dict], target: float) -> float | None:
+    return x_at_loss(curve, target, "tokens")
 
 
 def collect(exp: Experiment, paths: Paths) -> dict:
@@ -141,7 +148,8 @@ def collect(exp: Experiment, paths: Paths) -> dict:
     if base is not None and base["curve"]:
         base_curve_loss = float(sorted(base["curve"], key=lambda p: float(p["tokens"]))[-1]["val_loss"])
     for r in done_rows:
-        r["tokens_to_base_loss"] = None if base_curve_loss is None else tokens_at_loss(r["curve"], base_curve_loss)
+        r["tokens_to_base_loss"] = None if base_curve_loss is None else x_at_loss(r["curve"], base_curve_loss, "tokens")
+        r["time_to_base_loss"] = None if base_curve_loss is None else x_at_loss(r["curve"], base_curve_loss, "train_time_s")
     # Measured noise floor: how far apart two seeds of the baseline ended (whole-split loss, like the table).
     seed2 = done_by_name.get("x1-baseline-seed2")
     noise = abs(seed2["val_loss"] - base["val_loss"]) if base is not None and seed2 is not None else None
@@ -223,8 +231,11 @@ def _match_section(summary: dict) -> list[str]:
     budget = float(sorted(base["curve"], key=lambda p: float(p["tokens"]))[-1]["tokens"])
     out = ["", "## Tokens needed to match the baseline", "",
            f"Target: the baseline's last learning-curve loss, {target:.4f} (evaluation subset), reached at "
-           f"{budget:,.0f} tokens. Each run's own curve is read at that loss; nothing is extrapolated.", "",
-           "| run | gap to baseline (final val loss) | tokens to match | vs baseline's budget |", "|---|---:|---:|---|"]
+           f"{budget:,.0f} tokens. Each run's own curve is read at the point after which it stays at or below that loss; nothing is extrapolated. "
+           "Time is training time inside optimizer steps, so a slower component (for example MLA's attention) shows up there.", "",
+           "| run | gap to baseline (final val loss) | tokens to match | vs baseline's tokens | time to match | vs baseline's time |",
+           "|---|---:|---:|---|---:|---|"]
+    base_time = float(sorted(base["curve"], key=lambda p: float(p["tokens"]))[-1].get("train_time_s", 0) or 0)
     for r in others:
         gap = r.get("delta_base")
         reached = r.get("tokens_to_base_loss")
@@ -234,7 +245,14 @@ def _match_section(summary: dict) -> list[str]:
             saving = 100 * (1 - reached / budget)
             tok, note = f"{reached:,.0f}", (f"{saving:.1f}% fewer tokens" if saving >= 0 else f"{-saving:.1f}% more tokens")
         tie = " (within noise)" if noise is not None and gap is not None and abs(gap) < noise else ""
-        out.append(f"| {r['run']} | {_fmt(gap, '+.4f')}{tie} | {tok} | {note} |")
+        t_reached = r.get("time_to_base_loss")
+        if t_reached is None or base_time <= 0:
+            t_txt, t_note = "-", ("never reached" if reached is None else "-")
+        else:
+            t_save = 100 * (1 - t_reached / base_time)
+            t_txt = human_duration(t_reached)
+            t_note = f"{t_save:.1f}% less time" if t_save >= 0 else f"{-t_save:.1f}% more time"
+        out.append(f"| {r['run']} | {_fmt(gap, '+.4f')}{tie} | {tok} | {note} | {t_txt} | {t_note} |")
     if noise is None:
         out += ["", "No `x1-baseline-seed2` result yet, so there is no measured noise floor: treat small gaps as inconclusive."]
     else:
