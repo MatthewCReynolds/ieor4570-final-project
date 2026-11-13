@@ -70,6 +70,23 @@ def loss_at_time(curve: list[dict], t: float) -> float | None:
     return pts[-1][1]
 
 
+def tokens_at_loss(curve: list[dict], target: float) -> float | None:
+    """Training tokens at which the learning curve first reaches ``target`` (linearly interpolated), or None.
+
+    Uses the periodic "val" points only (one fixed evaluation subset), so ``target`` must come from the same
+    kind of point. Nothing is extrapolated: a run that never gets there returns None.
+    """
+    pts = sorted((float(r["tokens"]), float(r["val_loss"])) for r in curve)
+    if not pts:
+        return None
+    if pts[0][1] <= target:
+        return pts[0][0]
+    for (t0, l0), (t1, l1) in zip(pts, pts[1:]):
+        if l1 <= target:
+            return t0 + (l0 - target) / (l0 - l1) * (t1 - t0)  # here l0 > target >= l1
+    return None
+
+
 def collect(exp: Experiment, paths: Paths) -> dict:
     rows = []
     for i, run in enumerate(exp.runs):
@@ -105,13 +122,31 @@ def collect(exp: Experiment, paths: Paths) -> dict:
         r["val_loss_at_equal_time"] = loss_at_time(r["curve"], equal_t) if equal_t else None
     # "vs prev" only makes sense along the ladder itself (runs named r0, r1, ...); the optional
     # x-runs (second seed, MoE) are compared with the baseline only.
-    ladder = [r for r in done_rows if r["run"].startswith("r")]
-    for prev, cur in zip([None] + ladder, ladder):
+    # "vs prev" compares a rung with the rung just before it in the experiment file. If that rung did not
+    # finish there is nothing to compare with (None), rather than silently skipping back to an older rung.
+    ladder_names = [run.name for run in exp.runs if run.name.startswith("r")]
+    done_by_name = {r["run"]: r for r in done_rows}
+    for i, name in enumerate(ladder_names):
+        cur = done_by_name.get(name)
+        if cur is None:
+            continue
+        prev = done_by_name.get(ladder_names[i - 1]) if i > 0 else None
         cur["delta_prev"] = None if prev is None else cur["val_loss"] - prev["val_loss"]
     base = next((r for r in done_rows if r["slot"] == 0), None)
     for r in done_rows:
         r["delta_base"] = None if base is None or r is base else r["val_loss"] - base["val_loss"]
+    # Tokens to match the baseline: the baseline's last learning-curve point is the target, read off every
+    # run's learning curve (same evaluation subset), so the comparison never mixes subset and whole-split loss.
+    base_curve_loss = None
+    if base is not None and base["curve"]:
+        base_curve_loss = float(sorted(base["curve"], key=lambda p: float(p["tokens"]))[-1]["val_loss"])
+    for r in done_rows:
+        r["tokens_to_base_loss"] = None if base_curve_loss is None else tokens_at_loss(r["curve"], base_curve_loss)
+    # Measured noise floor: how far apart two seeds of the baseline ended (whole-split loss, like the table).
+    seed2 = done_by_name.get("x1-baseline-seed2")
+    noise = abs(seed2["val_loss"] - base["val_loss"]) if base is not None and seed2 is not None else None
     return {
+        "noise_floor": noise, "base_curve_loss": base_curve_loss,
         "experiment": exp.name, "generated_utc": utc_now(), "rows": rows, "equal_time_s": equal_t,
         "reference_gpt2": read_json(paths.exp_dir / "reference_gpt2.json"),
         "state": read_json(paths.exp_dir / "experiment_state.json", {}),
@@ -157,6 +192,7 @@ def markdown(summary: dict) -> str:
         hs_txt = "-" if not hs else f"{100 * hs['accuracy']:.1f}% ±{100 * hs['stderr']:.1f}"
         lines.append(f"| *OpenAI GPT-2 124M (reference)* | learned | layernorm | gelu | mha | {ref['params'] / 1e6:.2f} | "
                      f"{ref['val_loss']:.4f} | | | {hs_txt} | | | | 18,432 |")
+    lines += _match_section(summary)
     lines += [
         "",
         "How to read this:",
@@ -173,6 +209,38 @@ def markdown(summary: dict) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def _match_section(summary: dict) -> list[str]:
+    """Extra table: tokens each run needs to reach the baseline's final loss, and which gaps are ties."""
+    rows = summary["rows"]
+    base = next((r for r in rows if r["complete"] and r["slot"] == 0), None)
+    others = [r for r in rows if r["complete"] and r is not base and r["run"] != "x1-baseline-seed2"]
+    target = summary.get("base_curve_loss")
+    if base is None or target is None or not others:
+        return []
+    noise = summary.get("noise_floor")
+    budget = float(sorted(base["curve"], key=lambda p: float(p["tokens"]))[-1]["tokens"])
+    out = ["", "## Tokens needed to match the baseline", "",
+           f"Target: the baseline's last learning-curve loss, {target:.4f} (evaluation subset), reached at "
+           f"{budget:,.0f} tokens. Each run's own curve is read at that loss; nothing is extrapolated.", "",
+           "| run | gap to baseline (final val loss) | tokens to match | vs baseline's budget |", "|---|---:|---:|---|"]
+    for r in others:
+        gap = r.get("delta_base")
+        reached = r.get("tokens_to_base_loss")
+        if reached is None:
+            tok, note = "-", "never reached"
+        else:
+            saving = 100 * (1 - reached / budget)
+            tok, note = f"{reached:,.0f}", (f"{saving:.1f}% fewer tokens" if saving >= 0 else f"{-saving:.1f}% more tokens")
+        tie = " (within noise)" if noise is not None and gap is not None and abs(gap) < noise else ""
+        out.append(f"| {r['run']} | {_fmt(gap, '+.4f')}{tie} | {tok} | {note} |")
+    if noise is None:
+        out += ["", "No `x1-baseline-seed2` result yet, so there is no measured noise floor: treat small gaps as inconclusive."]
+    else:
+        out += ["", f"Noise floor: the second baseline seed ended {noise:.4f} nats from the first. This is one pair of seeds, "
+                    "so it is a rough estimate; gaps smaller than it are marked as within noise."]
+    return out
 
 
 CSV_FIELDS = ["run", "complete", "state", "pos_encoding", "norm", "mlp", "attention", "n_params", "val_loss",
