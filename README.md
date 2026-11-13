@@ -1,6 +1,6 @@
 # What does a modern transformer buy you? A GPT-2 modernization ladder
 
-IEOR 4570 final project (Matthew Reynolds and Rachel).
+IEOR 4570 final project (Matthew Reynolds and Rachel Wong).
 
 We train a vanilla GPT-2 small (124M) baseline, then add the components that
 separate it from a 2025 model one at a time, and measure what each one buys at
