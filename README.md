@@ -17,8 +17,9 @@ a fixed training budget.
 
 Every run sees the same 2 billion training tokens in the same order with the
 same optimizer settings; only the architecture differs. We report validation
-loss, HellaSwag, throughput, and (for MLA) inference cache size, next to
-OpenAI's released GPT-2 scored with the same code.
+loss, HellaSwag, throughput, how many tokens each rung needs to match the
+baseline, and (for MLA) inference cache size, next to OpenAI's released GPT-2
+scored with the same code.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the experiment. What is held fixed, what is measured, and what the results can and cannot tell you.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
@@ -91,7 +92,7 @@ mgpt/
   prepare_data.py   FineWeb-edu -> shards (restartable); HellaSwag
   evaluate.py       validation loss, HellaSwag, OpenAI GPT-2 loader
   preflight.py      the checks that run before anything is trained
-  status.py         "where is it now?"         report.py   table and figures
+  status.py         "where is it now?"         report.py   table (with tokens-to-match and noise floor) and figures
 configs/
   ladder.yaml       the real experiment
   smoke.yaml        laptop-sized, synthetic data
