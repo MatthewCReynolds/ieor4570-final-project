@@ -84,6 +84,8 @@ at equal time, the table shows it.
 | HellaSwag accuracy | 10,042 validation items, scored by average per-token loss of each ending | a benchmark none of the models trained on; chance is 25% |
 | Throughput (tokens/s), step time | measured on the training GPU | cost of each component |
 | Parameters, by group | counted | SwiGLU is matched to the GELU MLP; MLA is smaller (see below) |
+| Loss by position in the window | `mgpt.position_loss`, on each run's final checkpoint, whole validation split | how fast loss falls with more context (positions bucketed 1, 2-4, 5-16, ..., 257-1024), paired against the baseline window by window; its mean over positions must equal the reported validation loss, and is checked |
+| Loss past the trained length | `mgpt.position_loss --extrapolate 2` | RoPE rungs only, rotary tables extended to 2048, no fine-tuning; learned positions cannot run there and are listed as such |
 | KV-cache size per token | computed analytically | what MLA is *for*: 18,432 numbers per token for standard attention vs 3,456 for MLA (5.3x smaller) |
 | OpenAI GPT-2 124M, same eval code | `mgpt.evaluate --pretrained gpt2` | context row. It also validates our eval: `tests/test_evaluate.py` checks our model with OpenAI's weights against the reference implementation logit for logit |
 
