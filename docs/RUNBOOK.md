@@ -364,7 +364,7 @@ cloud/fetch_results.sh --with-checkpoints   # optional: also the final model of 
 
 Open `results/experiments/ladder/summary.md` (the table), `val_loss_vs_tokens.png`,
 `val_loss_vs_time.png` and `final_val_loss.png`. Each run's folder has its full `metrics.jsonl`, `train.log`
-and `samples.txt`. `docs/DESIGN.md` explains how to read the table and what it cannot tell you.
+and `samples.txt`. `docs/EXPERIMENT_DESIGN.md` explains how to read the table and what it cannot tell you.
 
 When you are sure you have what you need:
 
