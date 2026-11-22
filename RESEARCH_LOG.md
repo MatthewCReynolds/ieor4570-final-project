@@ -38,7 +38,7 @@ None yet on real data. The smoke ladder only proves the plumbing. Its synthetic 
 so context past one token cannot help and the curves are flat after position 1, as they should be. The spike at
 the last position of each window is a quirk of that data (fixed 256-token synthetic documents), not a model effect.
 
-**Prediction to check (write yours too):** r1-rope's advantage over r0 should be largest at long positions if it
+**Prediction to check:** r1-rope's advantage over r0 should be largest at long positions if it
 comes from relative-position generalisation, and roughly uniform if it is just an optimisation effect.
 Extrapolation to 2048 without any fine-tuning should degrade, gently or sharply; either outcome is reportable.
 
