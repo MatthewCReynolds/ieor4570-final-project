@@ -7,7 +7,7 @@ Guidance for Claude Code (and humans) working in this repository.
 IEOR 4570 final project (Matthew Reynolds, GitHub MatthewCReynolds; Rachel, GitHub rchelwng): train a vanilla GPT-2
 small baseline, add modern components one at a time (RoPE, RMSNorm, SwiGLU,
 DeepSeek-style multi-head latent attention; MoE as a stretch), and measure what
-each buys at a fixed training-token budget. Design: `docs/DESIGN.md`. Cloud
+each buys at a fixed training-token budget. Experiment design: `docs/EXPERIMENT_DESIGN.md`. Cloud
 procedure: `docs/RUNBOOK.md`. Running notes: `RESEARCH_LOG.md`.
 
 ## Commands
