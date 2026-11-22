@@ -49,7 +49,7 @@ Extrapolation to 2048 without any fine-tuning should degrade, gently or sharply;
 ### Method
 
 **What exists now.** The full pipeline: model with four switches (plus MoE), restartable data build,
-trainer, run queue, preflight, status, report, and the cloud scripts. Design in `docs/DESIGN.md`, cloud
+trainer, run queue, preflight, status, report, and the cloud scripts. Experiment design in `docs/EXPERIMENT_DESIGN.md`, cloud
 procedure in `docs/RUNBOOK.md`.
 
 **What is verified, and how.**
