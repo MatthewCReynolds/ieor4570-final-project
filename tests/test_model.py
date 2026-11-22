@@ -52,7 +52,7 @@ def batch(cfg: ModelConfig, B: int = 4, T: int | None = None, seed: int = 0):
 # Size: the baseline is exactly GPT-2 small, and each rung's size is known
 # ---------------------------------------------------------------------------
 
-# Hand-derived (see the arithmetic in docs/DESIGN.md), not copied from the code's output.
+# Hand-derived (see the arithmetic in docs/EXPERIMENT_DESIGN.md), not copied from the code's output.
 FULL_SIZE_PARAMS = {
     "baseline": 124_439_808,  # the published GPT-2 small count
     "rope": 123_653_376,  # - 1024 * 768 learned positions
