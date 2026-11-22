@@ -10,6 +10,40 @@ Negative results and dead ends go in. A discarded idea that is written down does
 
 ---
 
+## 2026-11-22: Loss-by-position analysis added
+
+### Method
+
+**New: `mgpt/position_loss.py`.** It runs after training and only reads the runs. For each finished run it loads
+the final checkpoint and scores the whole validation split, keeping every token's loss at its position instead of
+averaging. Outputs go to `<experiment>/position_loss/`: a table by position bucket (1, 2-4, 5-16, 17-64, 65-256,
+257-1024), differences from the baseline paired by window, a CSV, and two figures.
+
+- *Self-check.* The mean over positions is the validation loss, so each run's number is compared with its own
+  `result.json`. On the smoke ladder all six runs match to four decimals. A mismatch is printed in the table as
+  MISMATCH rather than hidden.
+- *Paired error bars.* Window *i* is the same text for every run, so a rung-vs-baseline difference is averaged
+  over per-window differences. That is far tighter than comparing two means. It covers evaluation noise only;
+  training noise still needs `x1-baseline-seed2`.
+- *Past the trained length (`--extrapolate 2`).* RoPE rungs are rebuilt with longer rotary tables (the weights do
+  not depend on length) and scored on 2x-long windows. Inside vs beyond is compared on the same windows. The
+  baseline cannot run there (it has no learned position embeddings past 1024) and is listed as such. A test
+  checks that a stretched model gives the same logits as the original on the first `block_size` positions,
+  for both standard attention and MLA.
+- Needs checkpoints locally: `cloud/fetch_results.sh --with-checkpoints`, or run it on the VM after the queue.
+
+### Findings
+
+None yet on real data. The smoke ladder only proves the plumbing. Its synthetic language is first-order Markov,
+so context past one token cannot help and the curves are flat after position 1, as they should be. The spike at
+the last position of each window is a quirk of that data (fixed 256-token synthetic documents), not a model effect.
+
+**Prediction to check (write yours too):** r1-rope's advantage over r0 should be largest at long positions if it
+comes from relative-position generalisation, and roughly uniform if it is just an optimisation effect.
+Extrapolation to 2048 without any fine-tuning should degrade, gently or sharply; either outcome is reportable.
+
+---
+
 ## 2026-11-10 — Day 0: pipeline built and verified locally; nothing trained for real yet
 
 ### Method

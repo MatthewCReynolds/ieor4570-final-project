@@ -93,6 +93,7 @@ mgpt/
   evaluate.py       validation loss, HellaSwag, OpenAI GPT-2 loader
   preflight.py      the checks that run before anything is trained
   status.py         "where is it now?"         report.py   table (with tokens-to-match and noise floor) and figures
+  position_loss.py  loss by position in the context window, and RoPE rungs past the trained length
 configs/
   ladder.yaml       the real experiment
   smoke.yaml        laptop-sized, synthetic data
@@ -109,6 +110,7 @@ docs/               DESIGN.md, RUNBOOK.md
 uv run python -m mgpt.orchestrate --experiment configs/smoke.yaml --work-dir work
 uv run python -m mgpt.train --experiment configs/smoke.yaml --run r1-rope --work-dir work     # one run
 uv run python -m mgpt.report --experiment configs/smoke.yaml --work-dir work
+uv run python -m mgpt.position_loss --experiment configs/smoke.yaml --work-dir work --extrapolate 2   # needs checkpoints
 uv run python -m mgpt.evaluate --experiment <exp.yaml> --work-dir work --pretrained gpt2      # needs real data
 
 # cloud (see docs/RUNBOOK.md)

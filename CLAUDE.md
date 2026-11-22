@@ -35,6 +35,8 @@ uv run ruff check .
 - `mgpt/checkpoint.py`, `mgpt/mirror.py` atomic checksummed checkpoints and their off-machine copy.
 - `mgpt/data.py`, `mgpt/prepare_data.py` token shards and the stateless batch sampler.
 - `mgpt/preflight.py`, `mgpt/status.py`, `mgpt/report.py`, `mgpt/evaluate.py`.
+- `mgpt/position_loss.py` post-hoc analysis of final checkpoints: loss by context position, paired against the
+  baseline, and RoPE rungs scored past `block_size`. Read-only on runs; never part of a run's identity.
 - `configs/ladder.yaml` the real experiment; `smoke.yaml` laptop; `rehearsal.yaml` cloud dry run.
 - `cloud/` bash scripts the user runs from their laptop, plus `startup.sh` / `supervisor.sh` that run on the VM.
 - `tests/fake_gcloud.py` a stand-in `gcloud` so mirror code and cloud scripts are testable offline.
