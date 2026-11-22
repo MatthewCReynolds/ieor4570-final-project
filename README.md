@@ -21,7 +21,7 @@ loss, HellaSwag, throughput, how many tokens each rung needs to match the
 baseline, and (for MLA) inference cache size, next to OpenAI's released GPT-2
 scored with the same code.
 
-- **[docs/DESIGN.md](docs/DESIGN.md)**: the experiment. What is held fixed, what is measured, and what the results can and cannot tell you.
+- **[docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md)**: the experiment. What is held fixed, what is measured, and what the results can and cannot tell you.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
 - **[RESEARCH_LOG.md](RESEARCH_LOG.md)**: running notes: what we tried, what broke, what we found.
 
