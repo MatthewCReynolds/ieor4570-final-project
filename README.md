@@ -100,7 +100,7 @@ configs/
   rehearsal.yaml    cloud dry run: toy models, real data path, real bucket
 cloud/              scripts you run from your laptop, and the two that run on the VM
 tests/              ~350 tests, including a fake gcloud for the cloud code
-docs/               DESIGN.md, RUNBOOK.md
+docs/               EXPERIMENT_DESIGN.md, RUNBOOK.md
 ```
 
 ## Common commands
