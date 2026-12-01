@@ -132,12 +132,18 @@ if [ "$STATUS" = "NOT_FOUND" ]; then
         --image-family "$FAMILY" --image-project "$IMAGE_PROJECT"
         --boot-disk-size "${DISK_GB}GB" --boot-disk-type "$BOOT_DISK_TYPE"
         --provisioning-model "$PROV" --instance-termination-action STOP --max-run-duration "${HOURS}h"
-        --maintenance-policy TERMINATE --no-restart-on-failure
+        --no-restart-on-failure
         --network "$NETWORK" --subnet "$SUBNET" --no-address
         --scopes cloud-platform
         --metadata "$META" --metadata-from-file "startup-script=$TMP/startup.sh")
-  if [ "$NEEDS_GPU" = "1" ] && [ -n "$GPU_ACCELERATOR" ]; then
-    args+=(--accelerator "$GPU_ACCELERATOR")
+  if [ "$NEEDS_GPU" = "1" ]; then
+    # GPU VMs cannot live-migrate, so Google requires TERMINATE. The CPU VM must NOT get it: e2 machines
+    # reject it unless they are spot ("e2 instances do not support onHostMaintenance=TERMINATE unless they
+    # are preemptible", seen on the first real rehearsal launch); they keep the default, live migration.
+    args+=(--maintenance-policy TERMINATE)
+    if [ -n "$GPU_ACCELERATOR" ]; then
+      args+=(--accelerator "$GPU_ACCELERATOR")
+    fi
   fi
   if ! run gc "${args[@]}"; then
     die "the VM could not be created. Read the gcloud message above; the common ones:

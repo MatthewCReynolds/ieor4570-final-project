@@ -170,6 +170,11 @@ def compute(pos: list[str], flags: dict) -> None:
                 fail("compute.instances.create", os.environ["FAKE_CREATE_ERROR"])
             if record.exists():
                 fail("compute.instances.create", f"The resource 'projects/p/zones/z/instances/{name}' already exists")
+            # Real rule, met on the first real rehearsal: e2 machines refuse TERMINATE unless spot.
+            if (str(flags.get("--machine-type", "")).startswith("e2-") and flags.get("--maintenance-policy") == "TERMINATE"
+                    and flags.get("--provisioning-model") != "SPOT"):
+                fail("compute.instances.create", "Could not fetch resource:\n - e2 instances do not support "
+                     "onHostMaintenance=TERMINATE unless they are preemptible.")
             if os.environ.get("FAKE_EXTERNAL_IP_POLICY") and "--no-address" not in flags:
                 fail("compute.instances.create", "Could not fetch resource:\n - Constraint constraints/compute.vmExternalIpAccess "
                      f"violated for project 1. Add instance projects/p/zones/z/instances/{name} to the constraint to use external IP with it.")

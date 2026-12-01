@@ -61,6 +61,15 @@ subnets. New tests cover setup, doctor, launch and teardown.
 **Still unproven:** that NAT plus Private Google Access actually works on this project. The rehearsal will
 show it.
 
+**Second real launch: setup.sh built the NAT fine; the VM was refused again.**
+
+> `e2 instances do not support onHostMaintenance=TERMINATE unless they are preemptible`
+
+We had passed `--maintenance-policy TERMINATE` to every VM. GPU VMs require it, because they cannot be
+live-migrated. The CPU VM (e2, standard) must not have it. `launch.sh` now passes it only for GPU stages.
+The fake `gcloud` enforces the same rule, and the stage tests check both cases. This is the second real-cloud
+rule that a fake could only learn from the real thing.
+
 **Minor, unexplained.** While checking a flaky test against the unmodified code via `git stash` / `stash pop`,
 git's index ended up empty: every file showed as staged-deleted and untracked. Working files and history
 were intact, and `git reset` (mixed) restored it. The cause is unknown, so stash is avoided in this repo.

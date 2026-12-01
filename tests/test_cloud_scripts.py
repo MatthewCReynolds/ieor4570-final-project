@@ -192,6 +192,9 @@ def test_launch_other_stages(cloud, stage, vm, machine, prov, orch_stage, exp_na
     if stage in ("rehearsal", "data"):
         assert meta["mgpt-max-usd"] == "3" and meta["mgpt-usd-per-hour"] == "0.30", "CPU stages get their own small budget"
         assert flags["--boot-disk-size"] == "80GB", "and a smaller disk"
+        assert "--maintenance-policy" not in flags, "e2 machines reject TERMINATE unless spot"
+    else:
+        assert flags["--maintenance-policy"] == "TERMINATE", "GPU VMs cannot live-migrate"
     assert flags["--max-run-duration"] in ("3h", "4h")
 
 
