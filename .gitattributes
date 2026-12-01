@@ -1,0 +1,3 @@
+# Fetched results are kept in git for the record, but are never shipped to the VM
+# (cloud/launch.sh ships the commit with `git archive`, which honours export-ignore).
+results/ export-ignore
