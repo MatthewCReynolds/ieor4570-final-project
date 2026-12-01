@@ -1,0 +1,1665 @@
+[mgpt-supervisor 18:20:06] === supervisor start: experiment=configs/rehearsal.yaml stage=all code=63f6be6067d8 ===
+2026-12-01T18:20:09Z INFO    ##############################################################################
+2026-12-01T18:20:09Z INFO    experiment 'rehearsal' | stage=all | code 63f6be6067d8 | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-01T18:20:20Z INFO    building dataset 'fineweb-edu-rehearsal': target 3,000,000 train + 300,000 val tokens from 14 source file(s), 7 worker(s)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-01T18:20:44Z INFO      sample/10BT/000_00000.parquet: 3,140 docs -> 3,003,693 train tokens in 19s (0.2M tok/s) | total 3,003,693 / 3,000,000
+2026-12-01T18:20:46Z INFO    HellaSwag: tokenised 10042 validation examples
+2026-12-01T18:20:46Z INFO    dataset complete: 3,003,693 train / 302,304 val tokens in 5 shards
+2026-12-01T18:20:47Z INFO    mirroring dataset file 1/6: val_000_0000.npy (590.6 KB)
+2026-12-01T18:20:49Z INFO    mirroring dataset file 2/6: train_000_0000.npy (1.9 MB)
+2026-12-01T18:20:52Z INFO    mirroring dataset file 3/6: train_000_0001.npy (1.9 MB)
+2026-12-01T18:20:54Z INFO    mirroring dataset file 4/6: train_000_0002.npy (1.9 MB)
+2026-12-01T18:20:57Z INFO    mirroring dataset file 5/6: train_000_0003.npy (7.3 KB)
+2026-12-01T18:20:59Z INFO    mirroring dataset file 6/6: hellaswag_val.json (9.7 MB)
+2026-12-01T18:21:04Z INFO    dataset mirrored to GCS mirror gs://mgpt-mcr2235/mgpt/data/fineweb-edu-rehearsal
+2026-12-01T18:21:24Z INFO    preflight: dry run of 'r0-baseline' ...
+2026-12-01T18:21:54Z INFO    preflight: dry run of 'r1-rope' ...
+2026-12-01T18:22:12Z INFO    preflight: dry run of 'r2-rmsnorm' ...
+2026-12-01T18:22:26Z INFO    preflight: dry run of 'r3-swiglu' ...
+2026-12-01T18:22:41Z INFO    preflight: dry run of 'r4-mla' ...
+2026-12-01T18:22:56Z INFO    ------------------------------------------------------------------------------
+2026-12-01T18:22:56Z INFO    PREFLIGHT
+2026-12-01T18:22:56Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 63f6be6067d8
+2026-12-01T18:22:56Z WARNING   [WARN] GPU                          no CUDA GPU; running on CPU (fine for smoke tests and rehearsals only)
+2026-12-01T18:22:56Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-01T18:22:56Z INFO      [PASS] dataset                      3,003,693 train / 302,304 val tokens, fingerprint 743263f2105b1664, all checksums verified
+2026-12-01T18:22:56Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-01T18:22:56Z INFO      [PASS] disk space                   47.0 GB free, about 2.3 GB needed (largest checkpoint ~38.1 MB)
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r0-baseline         3,324,736 params, 1,093 tok/s, micro-batch 8, compiled=False -> 9m21s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r1-rope             3,316,544 params, 1,890 tok/s, micro-batch 8, compiled=False -> 5m24s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r2-rmsnorm          3,316,224 params, 2,044 tok/s, micro-batch 8, compiled=False -> 5m00s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r3-swiglu           3,316,136 params, 2,021 tok/s, micro-batch 8, compiled=False -> 5m04s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r4-mla              3,327,208 params, 1,822 tok/s, micro-batch 8, compiled=False -> 5m37s of training
+2026-12-01T18:22:56Z INFO      [PASS] cost projection              remaining runs: ~32m55s x $0.30/h = $0.16; already spent $0.06; projected total $0.22 of the $3.00 cap
+2026-12-01T18:22:56Z INFO    PREFLIGHT RESULT: PASSED (12 checks, 1 warnings, 0 failures)
+2026-12-01T18:22:56Z INFO    ------------------------------------------------------------------------------
+2026-12-01T18:23:01Z INFO    >>> run 'r0-baseline' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:23:03Z INFO    ==============================================================================
+2026-12-01T18:23:03Z INFO    run 'r0-baseline' of experiment 'rehearsal' | session 2026-12-01T18:23:03Z-3479 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:23:05Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:23:07Z INFO    model: 3,324,736 parameters | pos=learned norm=layernorm mlp=gelu attention=mha
+2026-12-01T18:23:07Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity dfff1742da54d6e2
+2026-12-01T18:23:15Z INFO    no checkpoint found: starting from step 0
+2026-12-01T18:23:15Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:23:16Z INFO    eval step      0/300 | val loss 10.8370 (best 10.8370) | 4,096 val tokens in 0.8s
+2026-12-01T18:23:22Z INFO    step      5/300 (  1.7%) | loss 10.7803 | lr 5.00e-04 | gnorm 1.41 | 1,855 tok/s | eta 5m25s
+2026-12-01T18:23:27Z INFO    step     10/300 (  3.3%) | loss 10.5117 | lr 1.00e-03 | gnorm 0.76 | 1,876 tok/s | eta 5m16s
+2026-12-01T18:23:32Z INFO    step     15/300 (  5.0%) | loss 10.1394 | lr 1.50e-03 | gnorm 0.77 | 1,889 tok/s | eta 5m08s
+2026-12-01T18:23:36Z INFO    checkpoint saved at step 18 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:23:38Z INFO    step     20/300 (  6.7%) | loss 9.6213 | lr 2.00e-03 | gnorm 0.73 | 1,890 tok/s | eta 5m03s
+2026-12-01T18:23:44Z INFO    step     25/300 (  8.3%) | loss 8.9627 | lr 2.00e-03 | gnorm 0.84 | 1,866 tok/s | eta 5m01s
+2026-12-01T18:23:49Z INFO    step     30/300 ( 10.0%) | loss 8.6791 | lr 2.00e-03 | gnorm 0.75 | 1,847 tok/s | eta 4m59s
+2026-12-01T18:23:55Z INFO    step     35/300 ( 11.7%) | loss 8.2639 | lr 1.99e-03 | gnorm 0.75 | 1,849 tok/s | eta 4m53s
+2026-12-01T18:23:57Z INFO    checkpoint saved at step 37 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:24:00Z INFO    step     40/300 ( 13.3%) | loss 7.9313 | lr 1.98e-03 | gnorm 0.64 | 1,866 tok/s | eta 4m45s
+2026-12-01T18:24:06Z INFO    step     45/300 ( 15.0%) | loss 8.0704 | lr 1.97e-03 | gnorm 0.43 | 1,887 tok/s | eta 4m36s
+2026-12-01T18:24:11Z INFO    step     50/300 ( 16.7%) | loss 7.8795 | lr 1.95e-03 | gnorm 0.37 | 1,939 tok/s | eta 4m24s
+2026-12-01T18:24:11Z INFO    checkpoint saved at step 50 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:24:12Z INFO    eval step     50/300 | val loss 7.7997 (best 7.7997) | 4,096 val tokens in 0.8s
+2026-12-01T18:24:17Z INFO    step     55/300 ( 18.3%) | loss 7.6970 | lr 1.94e-03 | gnorm 0.37 | 1,932 tok/s | eta 4m19s
+2026-12-01T18:24:22Z INFO    step     60/300 ( 20.0%) | loss 7.6581 | lr 1.92e-03 | gnorm 0.31 | 1,932 tok/s | eta 4m14s
+2026-12-01T18:24:27Z INFO    step     65/300 ( 21.7%) | loss 7.7124 | lr 1.89e-03 | gnorm 0.39 | 1,981 tok/s | eta 4m03s
+2026-12-01T18:24:32Z INFO    checkpoint saved at step 69 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:24:33Z INFO    step     70/300 ( 23.3%) | loss 7.6822 | lr 1.87e-03 | gnorm 0.47 | 1,960 tok/s | eta 4m00s
+2026-12-01T18:24:38Z INFO    step     75/300 ( 25.0%) | loss 7.7416 | lr 1.84e-03 | gnorm 0.41 | 1,968 tok/s | eta 3m54s
+2026-12-01T18:24:43Z INFO    step     80/300 ( 26.7%) | loss 7.6462 | lr 1.81e-03 | gnorm 0.35 | 1,979 tok/s | eta 3m47s
+2026-12-01T18:24:48Z INFO    step     85/300 ( 28.3%) | loss 7.6225 | lr 1.78e-03 | gnorm 0.30 | 1,983 tok/s | eta 3m42s
+2026-12-01T18:24:53Z INFO    checkpoint saved at step 89 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:24:54Z INFO    step     90/300 ( 30.0%) | loss 7.4987 | lr 1.74e-03 | gnorm 0.37 | 1,996 tok/s | eta 3m35s
+2026-12-01T18:24:59Z INFO    step     95/300 ( 31.7%) | loss 7.5343 | lr 1.71e-03 | gnorm 0.40 | 2,004 tok/s | eta 3m29s
+2026-12-01T18:25:04Z INFO    step    100/300 ( 33.3%) | loss 7.6115 | lr 1.67e-03 | gnorm 0.71 | 1,995 tok/s | eta 3m25s
+2026-12-01T18:25:04Z INFO    checkpoint saved at step 100 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:25:05Z INFO    eval step    100/300 | val loss 7.5472 (best 7.5472) | 4,096 val tokens in 0.8s
+2026-12-01T18:25:10Z INFO    step    105/300 ( 35.0%) | loss 7.4909 | lr 1.63e-03 | gnorm 0.41 | 1,956 tok/s | eta 3m24s
+2026-12-01T18:25:16Z INFO    step    110/300 ( 36.7%) | loss 7.5629 | lr 1.59e-03 | gnorm 0.53 | 1,952 tok/s | eta 3m19s
+2026-12-01T18:25:21Z INFO    step    115/300 ( 38.3%) | loss 7.4612 | lr 1.54e-03 | gnorm 0.49 | 1,960 tok/s | eta 3m13s
+2026-12-01T18:25:25Z INFO    checkpoint saved at step 119 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:25:26Z INFO    step    120/300 ( 40.0%) | loss 7.6058 | lr 1.50e-03 | gnorm 0.45 | 1,962 tok/s | eta 3m07s
+2026-12-01T18:25:31Z INFO    step    125/300 ( 41.7%) | loss 7.4842 | lr 1.45e-03 | gnorm 0.49 | 1,975 tok/s | eta 3m01s
+2026-12-01T18:25:37Z INFO    step    130/300 ( 43.3%) | loss 7.4349 | lr 1.41e-03 | gnorm 0.50 | 1,982 tok/s | eta 2m55s
+2026-12-01T18:25:42Z INFO    step    135/300 ( 45.0%) | loss 7.2959 | lr 1.36e-03 | gnorm 0.50 | 1,983 tok/s | eta 2m50s
+2026-12-01T18:25:46Z INFO    checkpoint saved at step 139 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:25:47Z INFO    step    140/300 ( 46.7%) | loss 7.4164 | lr 1.31e-03 | gnorm 0.46 | 1,978 tok/s | eta 2m45s
+2026-12-01T18:25:52Z INFO    step    145/300 ( 48.3%) | loss 7.3424 | lr 1.26e-03 | gnorm 0.36 | 1,974 tok/s | eta 2m40s
+2026-12-01T18:25:58Z INFO    step    150/300 ( 50.0%) | loss 7.3944 | lr 1.21e-03 | gnorm 0.42 | 1,979 tok/s | eta 2m35s
+2026-12-01T18:25:58Z INFO    checkpoint saved at step 150 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:25:59Z INFO    eval step    150/300 | val loss 7.3985 (best 7.3985) | 4,096 val tokens in 0.8s
+2026-12-01T18:26:04Z INFO    step    155/300 ( 51.7%) | loss 7.2905 | lr 1.16e-03 | gnorm 0.43 | 1,949 tok/s | eta 2m32s
+2026-12-01T18:26:09Z INFO    step    160/300 ( 53.3%) | loss 7.4819 | lr 1.11e-03 | gnorm 0.43 | 1,924 tok/s | eta 2m28s
+2026-12-01T18:26:15Z INFO    step    165/300 ( 55.0%) | loss 7.3227 | lr 1.06e-03 | gnorm 0.49 | 1,924 tok/s | eta 2m23s
+2026-12-01T18:26:18Z INFO    checkpoint saved at step 168 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:26:20Z INFO    step    170/300 ( 56.7%) | loss 7.3979 | lr 1.01e-03 | gnorm 0.48 | 1,895 tok/s | eta 2m20s
+2026-12-01T18:26:26Z INFO    step    175/300 ( 58.3%) | loss 7.4142 | lr 9.59e-04 | gnorm 0.42 | 1,881 tok/s | eta 2m16s
+2026-12-01T18:26:31Z INFO    step    180/300 ( 60.0%) | loss 7.3664 | lr 9.10e-04 | gnorm 0.46 | 1,909 tok/s | eta 2m08s
+2026-12-01T18:26:36Z INFO    step    185/300 ( 61.7%) | loss 7.2677 | lr 8.61e-04 | gnorm 0.53 | 1,916 tok/s | eta 2m02s
+2026-12-01T18:26:39Z INFO    checkpoint saved at step 187 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:26:42Z INFO    step    190/300 ( 63.3%) | loss 7.0896 | lr 8.12e-04 | gnorm 0.64 | 1,934 tok/s | eta 1m56s
+2026-12-01T18:26:47Z INFO    step    195/300 ( 65.0%) | loss 7.3990 | lr 7.65e-04 | gnorm 0.72 | 1,946 tok/s | eta 1m50s
+2026-12-01T18:26:53Z INFO    step    200/300 ( 66.7%) | loss 7.1597 | lr 7.19e-04 | gnorm 0.46 | 1,918 tok/s | eta 1m46s
+2026-12-01T18:26:53Z INFO    checkpoint saved at step 200 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:26:54Z INFO    eval step    200/300 | val loss 7.3020 (best 7.3020) | 4,096 val tokens in 1.0s
+2026-12-01T18:26:59Z INFO    step    205/300 ( 68.3%) | loss 7.4141 | lr 6.74e-04 | gnorm 0.51 | 1,911 tok/s | eta 1m41s
+2026-12-01T18:27:05Z INFO    step    210/300 ( 70.0%) | loss 7.6183 | lr 6.30e-04 | gnorm 0.57 | 1,910 tok/s | eta 1m36s
+2026-12-01T18:27:10Z INFO    step    215/300 ( 71.7%) | loss 7.3764 | lr 5.87e-04 | gnorm 0.48 | 1,949 tok/s | eta 1m29s
+2026-12-01T18:27:14Z INFO    checkpoint saved at step 219 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:27:15Z INFO    step    220/300 ( 73.3%) | loss 7.4282 | lr 5.47e-04 | gnorm 0.61 | 1,991 tok/s | eta 1m22s
+2026-12-01T18:27:20Z INFO    step    225/300 ( 75.0%) | loss 7.3038 | lr 5.08e-04 | gnorm 0.49 | 1,997 tok/s | eta 1m16s
+2026-12-01T18:27:25Z INFO    step    230/300 ( 76.7%) | loss 7.2903 | lr 4.71e-04 | gnorm 0.45 | 2,012 tok/s | eta 1m11s
+2026-12-01T18:27:31Z INFO    step    235/300 ( 78.3%) | loss 7.2305 | lr 4.36e-04 | gnorm 0.47 | 1,978 tok/s | eta 1m07s
+2026-12-01T18:27:35Z INFO    checkpoint saved at step 238 (periodic, 38.1 MB, 0.7s)
+2026-12-01T18:27:37Z INFO    step    240/300 ( 80.0%) | loss 7.0748 | lr 4.03e-04 | gnorm 0.53 | 1,924 tok/s | eta 1m03s
+2026-12-01T18:27:42Z INFO    step    245/300 ( 81.7%) | loss 7.1389 | lr 3.72e-04 | gnorm 0.46 | 1,889 tok/s | eta 59s
+2026-12-01T18:27:48Z INFO    step    250/300 ( 83.3%) | loss 7.1565 | lr 3.43e-04 | gnorm 0.51 | 1,867 tok/s | eta 54s
+2026-12-01T18:27:48Z INFO    checkpoint saved at step 250 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:27:49Z INFO    eval step    250/300 | val loss 7.2449 (best 7.2449) | 4,096 val tokens in 0.9s
+2026-12-01T18:27:55Z INFO    step    255/300 ( 85.0%) | loss 7.1851 | lr 3.17e-04 | gnorm 0.42 | 1,819 tok/s | eta 50s
+2026-12-01T18:28:00Z INFO    step    260/300 ( 86.7%) | loss 7.0664 | lr 2.94e-04 | gnorm 0.60 | 1,859 tok/s | eta 44s
+2026-12-01T18:28:05Z INFO    step    265/300 ( 88.3%) | loss 6.9961 | lr 2.72e-04 | gnorm 0.48 | 1,895 tok/s | eta 37s
+2026-12-01T18:28:09Z INFO    checkpoint saved at step 268 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:28:11Z INFO    step    270/300 ( 90.0%) | loss 7.2882 | lr 2.54e-04 | gnorm 0.55 | 1,895 tok/s | eta 32s
+2026-12-01T18:28:16Z INFO    step    275/300 ( 91.7%) | loss 7.0330 | lr 2.38e-04 | gnorm 0.55 | 1,958 tok/s | eta 26s
+2026-12-01T18:28:21Z INFO    step    280/300 ( 93.3%) | loss 6.9956 | lr 2.25e-04 | gnorm 0.49 | 1,969 tok/s | eta 20s
+2026-12-01T18:28:26Z INFO    step    285/300 ( 95.0%) | loss 7.1619 | lr 2.14e-04 | gnorm 0.56 | 1,981 tok/s | eta 15s
+2026-12-01T18:28:30Z INFO    checkpoint saved at step 288 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:28:32Z INFO    step    290/300 ( 96.7%) | loss 7.1206 | lr 2.07e-04 | gnorm 0.52 | 1,993 tok/s | eta 10s
+2026-12-01T18:28:37Z INFO    step    295/300 ( 98.3%) | loss 7.3702 | lr 2.02e-04 | gnorm 0.54 | 1,988 tok/s | eta 5s
+2026-12-01T18:28:42Z INFO    step    300/300 (100.0%) | loss 7.1963 | lr 2.00e-04 | gnorm 0.55 | 1,982 tok/s | eta 0s
+2026-12-01T18:28:42Z INFO    checkpoint saved at step 300 (end of training, 38.1 MB, 0.2s)
+2026-12-01T18:28:43Z INFO    eval step    300/300 | val loss 7.2116 (best 7.2116) | 4,096 val tokens in 0.8s
+2026-12-01T18:29:38Z INFO    FINAL EVAL (whole split) step    300/300 | val loss 7.2597 | 302,208 val tokens in 55.1s
+2026-12-01T18:29:50Z INFO    HellaSwag accuracy 0.2600 (26/100)
+2026-12-01T18:29:51Z INFO    RUN COMPLETE: val loss 7.2597 | 614,400 tokens in 5m17s of training (1,938 tok/s)
+2026-12-01T18:29:58Z INFO    <<< run 'r0-baseline' done: val loss 7.2597
+2026-12-01T18:30:01Z INFO    >>> run 'r1-rope' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:30:02Z INFO    ==============================================================================
+2026-12-01T18:30:02Z INFO    run 'r1-rope' of experiment 'rehearsal' | session 2026-12-01T18:30:02Z-12123 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:30:04Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:30:06Z INFO    model: 3,316,544 parameters | pos=rope norm=layernorm mlp=gelu attention=mha
+2026-12-01T18:30:06Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity 13d8e1a797f4e39f
+2026-12-01T18:30:12Z INFO    no checkpoint found: starting from step 0
+2026-12-01T18:30:13Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:30:14Z INFO    eval step      0/300 | val loss 10.8386 (best 10.8386) | 4,096 val tokens in 0.8s
+2026-12-01T18:30:19Z INFO    step      5/300 (  1.7%) | loss 10.7767 | lr 5.00e-04 | gnorm 1.69 | 1,820 tok/s | eta 5m31s
+2026-12-01T18:30:25Z INFO    step     10/300 (  3.3%) | loss 10.5230 | lr 1.00e-03 | gnorm 0.78 | 1,822 tok/s | eta 5m26s
+2026-12-01T18:30:31Z INFO    step     15/300 (  5.0%) | loss 10.1448 | lr 1.50e-03 | gnorm 0.76 | 1,828 tok/s | eta 5m19s
+2026-12-01T18:30:34Z INFO    checkpoint saved at step 18 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:30:37Z INFO    step     20/300 (  6.7%) | loss 9.6301 | lr 2.00e-03 | gnorm 0.74 | 1,804 tok/s | eta 5m17s
+2026-12-01T18:30:43Z INFO    step     25/300 (  8.3%) | loss 8.9633 | lr 2.00e-03 | gnorm 0.84 | 1,779 tok/s | eta 5m16s
+2026-12-01T18:30:48Z INFO    step     30/300 ( 10.0%) | loss 8.6823 | lr 2.00e-03 | gnorm 0.75 | 1,771 tok/s | eta 5m12s
+2026-12-01T18:30:54Z INFO    step     35/300 ( 11.7%) | loss 8.2530 | lr 1.99e-03 | gnorm 0.75 | 1,776 tok/s | eta 5m05s
+2026-12-01T18:30:55Z INFO    checkpoint saved at step 36 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:31:00Z INFO    step     40/300 ( 13.3%) | loss 7.9229 | lr 1.98e-03 | gnorm 0.63 | 1,786 tok/s | eta 4m58s
+2026-12-01T18:31:05Z INFO    step     45/300 ( 15.0%) | loss 8.0569 | lr 1.97e-03 | gnorm 0.42 | 1,825 tok/s | eta 4m46s
+2026-12-01T18:31:10Z INFO    step     50/300 ( 16.7%) | loss 7.8374 | lr 1.95e-03 | gnorm 0.43 | 1,872 tok/s | eta 4m33s
+2026-12-01T18:31:11Z INFO    checkpoint saved at step 50 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:31:11Z INFO    eval step     50/300 | val loss 7.7581 (best 7.7581) | 4,096 val tokens in 0.8s
+2026-12-01T18:31:17Z INFO    step     55/300 ( 18.3%) | loss 7.6642 | lr 1.94e-03 | gnorm 0.58 | 1,880 tok/s | eta 4m26s
+2026-12-01T18:31:22Z INFO    step     60/300 ( 20.0%) | loss 7.6190 | lr 1.92e-03 | gnorm 0.43 | 1,940 tok/s | eta 4m13s
+2026-12-01T18:31:27Z INFO    step     65/300 ( 21.7%) | loss 7.6505 | lr 1.89e-03 | gnorm 0.52 | 1,961 tok/s | eta 4m05s
+2026-12-01T18:31:31Z INFO    checkpoint saved at step 68 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:31:34Z INFO    step     70/300 ( 23.3%) | loss 7.6116 | lr 1.87e-03 | gnorm 0.53 | 1,861 tok/s | eta 4m13s
+2026-12-01T18:31:40Z INFO    step     75/300 ( 25.0%) | loss 7.6567 | lr 1.84e-03 | gnorm 0.37 | 1,808 tok/s | eta 4m14s
+2026-12-01T18:31:46Z INFO    step     80/300 ( 26.7%) | loss 7.5409 | lr 1.81e-03 | gnorm 0.41 | 1,706 tok/s | eta 4m24s
+2026-12-01T18:31:51Z INFO    checkpoint saved at step 84 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:31:53Z INFO    step     85/300 ( 28.3%) | loss 7.5349 | lr 1.78e-03 | gnorm 0.49 | 1,652 tok/s | eta 4m26s
+2026-12-01T18:31:59Z INFO    step     90/300 ( 30.0%) | loss 7.4189 | lr 1.74e-03 | gnorm 0.75 | 1,632 tok/s | eta 4m23s
+2026-12-01T18:32:10Z INFO    step     95/300 ( 31.7%) | loss 7.4481 | lr 1.71e-03 | gnorm 0.64 | 1,365 tok/s | eta 5m07s
+2026-12-01T18:32:13Z INFO    checkpoint saved at step 96 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:32:21Z INFO    step    100/300 ( 33.3%) | loss 7.4995 | lr 1.67e-03 | gnorm 0.55 | 1,209 tok/s | eta 5m38s
+2026-12-01T18:32:21Z INFO    checkpoint saved at step 100 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:32:22Z INFO    eval step    100/300 | val loss 7.4738 (best 7.4738) | 4,096 val tokens in 1.3s
+2026-12-01T18:32:33Z INFO    step    105/300 ( 35.0%) | loss 7.4085 | lr 1.63e-03 | gnorm 0.82 | 1,063 tok/s | eta 6m15s
+2026-12-01T18:32:42Z INFO    checkpoint saved at step 109 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:32:44Z INFO    step    110/300 ( 36.7%) | loss 7.4847 | lr 1.59e-03 | gnorm 0.56 | 957 tok/s | eta 6m46s
+2026-12-01T18:32:55Z INFO    step    115/300 ( 38.3%) | loss 7.3621 | lr 1.54e-03 | gnorm 0.52 | 961 tok/s | eta 6m34s
+2026-12-01T18:33:04Z INFO    checkpoint saved at step 119 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:33:06Z INFO    step    120/300 ( 40.0%) | loss 7.5126 | lr 1.50e-03 | gnorm 0.82 | 952 tok/s | eta 6m27s
+2026-12-01T18:33:16Z INFO    step    125/300 ( 41.7%) | loss 7.3781 | lr 1.45e-03 | gnorm 0.68 | 976 tok/s | eta 6m07s
+2026-12-01T18:33:22Z INFO    step    130/300 ( 43.3%) | loss 7.3366 | lr 1.41e-03 | gnorm 0.77 | 1,101 tok/s | eta 5m16s
+2026-12-01T18:33:25Z INFO    checkpoint saved at step 133 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:33:27Z INFO    step    135/300 ( 45.0%) | loss 7.1607 | lr 1.36e-03 | gnorm 0.57 | 1,282 tok/s | eta 4m23s
+2026-12-01T18:33:33Z INFO    step    140/300 ( 46.7%) | loss 7.2670 | lr 1.31e-03 | gnorm 0.44 | 1,515 tok/s | eta 3m36s
+2026-12-01T18:33:39Z INFO    step    145/300 ( 48.3%) | loss 7.2198 | lr 1.26e-03 | gnorm 0.67 | 1,808 tok/s | eta 2m55s
+2026-12-01T18:33:44Z INFO    step    150/300 ( 50.0%) | loss 7.2705 | lr 1.21e-03 | gnorm 0.51 | 1,856 tok/s | eta 2m45s
+2026-12-01T18:33:44Z INFO    checkpoint saved at step 150 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:33:45Z INFO    eval step    150/300 | val loss 7.2987 (best 7.2987) | 4,096 val tokens in 0.8s
+2026-12-01T18:33:51Z INFO    step    155/300 ( 51.7%) | loss 7.1918 | lr 1.16e-03 | gnorm 0.77 | 1,837 tok/s | eta 2m41s
+2026-12-01T18:33:56Z INFO    step    160/300 ( 53.3%) | loss 7.3569 | lr 1.11e-03 | gnorm 0.67 | 1,874 tok/s | eta 2m32s
+2026-12-01T18:34:02Z INFO    step    165/300 ( 55.0%) | loss 7.1678 | lr 1.06e-03 | gnorm 0.79 | 1,859 tok/s | eta 2m28s
+2026-12-01T18:34:05Z INFO    checkpoint saved at step 168 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:34:08Z INFO    step    170/300 ( 56.7%) | loss 7.2816 | lr 1.01e-03 | gnorm 0.83 | 1,844 tok/s | eta 2m24s
+2026-12-01T18:34:13Z INFO    step    175/300 ( 58.3%) | loss 7.2843 | lr 9.59e-04 | gnorm 0.71 | 1,864 tok/s | eta 2m17s
+2026-12-01T18:34:18Z INFO    step    180/300 ( 60.0%) | loss 7.2425 | lr 9.10e-04 | gnorm 0.67 | 1,878 tok/s | eta 2m10s
+2026-12-01T18:34:24Z INFO    step    185/300 ( 61.7%) | loss 7.1330 | lr 8.61e-04 | gnorm 0.58 | 1,871 tok/s | eta 2m05s
+2026-12-01T18:34:26Z INFO    checkpoint saved at step 187 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:34:29Z INFO    step    190/300 ( 63.3%) | loss 6.9523 | lr 8.12e-04 | gnorm 0.63 | 1,892 tok/s | eta 1m59s
+2026-12-01T18:34:35Z INFO    step    195/300 ( 65.0%) | loss 7.2380 | lr 7.65e-04 | gnorm 1.01 | 1,880 tok/s | eta 1m54s
+2026-12-01T18:34:40Z INFO    step    200/300 ( 66.7%) | loss 7.0206 | lr 7.19e-04 | gnorm 0.66 | 1,869 tok/s | eta 1m49s
+2026-12-01T18:34:41Z INFO    checkpoint saved at step 200 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:34:42Z INFO    eval step    200/300 | val loss 7.1852 (best 7.1852) | 4,096 val tokens in 0.9s
+2026-12-01T18:34:48Z INFO    step    205/300 ( 68.3%) | loss 7.2762 | lr 6.74e-04 | gnorm 0.78 | 1,825 tok/s | eta 1m46s
+2026-12-01T18:34:53Z INFO    step    210/300 ( 70.0%) | loss 7.4821 | lr 6.30e-04 | gnorm 0.72 | 1,786 tok/s | eta 1m43s
+2026-12-01T18:34:59Z INFO    step    215/300 ( 71.7%) | loss 7.2403 | lr 5.87e-04 | gnorm 0.55 | 1,795 tok/s | eta 1m36s
+2026-12-01T18:35:01Z INFO    checkpoint saved at step 217 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:35:05Z INFO    step    220/300 ( 73.3%) | loss 7.2975 | lr 5.47e-04 | gnorm 0.74 | 1,770 tok/s | eta 1m32s
+2026-12-01T18:35:10Z INFO    step    225/300 ( 75.0%) | loss 7.1587 | lr 5.08e-04 | gnorm 0.58 | 1,811 tok/s | eta 1m24s
+2026-12-01T18:35:16Z INFO    step    230/300 ( 76.7%) | loss 7.1615 | lr 4.71e-04 | gnorm 0.57 | 1,843 tok/s | eta 1m17s
+2026-12-01T18:35:22Z INFO    step    235/300 ( 78.3%) | loss 7.0790 | lr 4.36e-04 | gnorm 0.56 | 1,843 tok/s | eta 1m12s
+2026-12-01T18:35:22Z INFO    checkpoint saved at step 235 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:35:28Z INFO    step    240/300 ( 80.0%) | loss 6.9455 | lr 4.03e-04 | gnorm 0.92 | 1,820 tok/s | eta 1m07s
+2026-12-01T18:35:33Z INFO    step    245/300 ( 81.7%) | loss 6.9994 | lr 3.72e-04 | gnorm 0.61 | 1,802 tok/s | eta 1m02s
+2026-12-01T18:35:39Z INFO    step    250/300 ( 83.3%) | loss 7.0132 | lr 3.43e-04 | gnorm 0.57 | 1,780 tok/s | eta 57s
+2026-12-01T18:35:39Z INFO    checkpoint saved at step 250 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:35:40Z INFO    eval step    250/300 | val loss 7.1271 (best 7.1271) | 4,096 val tokens in 0.8s
+2026-12-01T18:35:46Z INFO    step    255/300 ( 85.0%) | loss 7.0264 | lr 3.17e-04 | gnorm 0.53 | 1,761 tok/s | eta 52s
+2026-12-01T18:35:52Z INFO    step    260/300 ( 86.7%) | loss 6.9022 | lr 2.94e-04 | gnorm 0.66 | 1,772 tok/s | eta 46s
+2026-12-01T18:35:57Z INFO    step    265/300 ( 88.3%) | loss 6.8516 | lr 2.72e-04 | gnorm 0.68 | 1,796 tok/s | eta 39s
+2026-12-01T18:36:01Z INFO    checkpoint saved at step 268 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:36:03Z INFO    step    270/300 ( 90.0%) | loss 7.1332 | lr 2.54e-04 | gnorm 0.63 | 1,841 tok/s | eta 33s
+2026-12-01T18:36:08Z INFO    step    275/300 ( 91.7%) | loss 6.8999 | lr 2.38e-04 | gnorm 0.59 | 1,860 tok/s | eta 27s
+2026-12-01T18:36:14Z INFO    step    280/300 ( 93.3%) | loss 6.8449 | lr 2.25e-04 | gnorm 0.56 | 1,913 tok/s | eta 21s
+2026-12-01T18:36:19Z INFO    step    285/300 ( 95.0%) | loss 7.0220 | lr 2.14e-04 | gnorm 0.65 | 1,939 tok/s | eta 15s
+2026-12-01T18:36:21Z INFO    checkpoint saved at step 287 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:36:24Z INFO    step    290/300 ( 96.7%) | loss 6.9964 | lr 2.07e-04 | gnorm 0.54 | 1,943 tok/s | eta 10s
+2026-12-01T18:36:29Z INFO    step    295/300 ( 98.3%) | loss 7.2303 | lr 2.02e-04 | gnorm 0.77 | 1,964 tok/s | eta 5s
+2026-12-01T18:36:35Z INFO    step    300/300 (100.0%) | loss 7.0605 | lr 2.00e-04 | gnorm 0.80 | 1,966 tok/s | eta 0s
+2026-12-01T18:36:35Z INFO    checkpoint saved at step 300 (end of training, 38.0 MB, 0.2s)
+2026-12-01T18:36:36Z INFO    eval step    300/300 | val loss 7.0977 (best 7.0977) | 4,096 val tokens in 0.8s
+2026-12-01T18:37:32Z INFO    FINAL EVAL (whole split) step    300/300 | val loss 7.1211 | 302,208 val tokens in 56.2s
+2026-12-01T18:37:43Z INFO    HellaSwag accuracy 0.2800 (28/100)
+2026-12-01T18:37:44Z INFO    RUN COMPLETE: val loss 7.1211 | 614,400 tokens in 6m11s of training (1,655 tok/s)
+2026-12-01T18:37:50Z INFO    <<< run 'r1-rope' done: val loss 7.1211
+2026-12-01T18:37:53Z INFO    >>> run 'r2-rmsnorm' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:37:54Z INFO    ==============================================================================
+2026-12-01T18:37:54Z INFO    run 'r2-rmsnorm' of experiment 'rehearsal' | session 2026-12-01T18:37:54Z-21050 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:37:56Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:37:57Z INFO    model: 3,316,224 parameters | pos=rope norm=rmsnorm mlp=gelu attention=mha
+2026-12-01T18:37:57Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity 4e6416a4f42f1e00
+2026-12-01T18:38:03Z INFO    no checkpoint found: starting from step 0
+2026-12-01T18:38:04Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:38:05Z INFO    eval step      0/300 | val loss 10.8387 (best 10.8387) | 4,096 val tokens in 0.8s
+2026-12-01T18:38:10Z INFO    step      5/300 (  1.7%) | loss 10.7785 | lr 5.00e-04 | gnorm 1.68 | 1,951 tok/s | eta 5m09s
+2026-12-01T18:38:15Z INFO    step     10/300 (  3.3%) | loss 10.5241 | lr 1.00e-03 | gnorm 0.77 | 1,979 tok/s | eta 5m00s
+2026-12-01T18:38:20Z INFO    step     15/300 (  5.0%) | loss 10.1511 | lr 1.50e-03 | gnorm 0.75 | 1,995 tok/s | eta 4m52s
+2026-12-01T18:38:24Z INFO    checkpoint saved at step 19 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:38:25Z INFO    step     20/300 (  6.7%) | loss 9.6537 | lr 2.00e-03 | gnorm 0.71 | 1,979 tok/s | eta 4m49s
+2026-12-01T18:38:31Z INFO    step     25/300 (  8.3%) | loss 9.0148 | lr 2.00e-03 | gnorm 0.81 | 1,960 tok/s | eta 4m47s
+2026-12-01T18:38:36Z INFO    step     30/300 ( 10.0%) | loss 8.7557 | lr 2.00e-03 | gnorm 0.72 | 1,958 tok/s | eta 4m42s
+2026-12-01T18:38:41Z INFO    step     35/300 ( 11.7%) | loss 8.3406 | lr 1.99e-03 | gnorm 0.72 | 1,945 tok/s | eta 4m39s
+2026-12-01T18:38:45Z INFO    checkpoint saved at step 39 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:38:47Z INFO    step     40/300 ( 13.3%) | loss 8.0028 | lr 1.98e-03 | gnorm 1.02 | 1,933 tok/s | eta 4m35s
+2026-12-01T18:38:53Z INFO    step     45/300 ( 15.0%) | loss 8.0906 | lr 1.97e-03 | gnorm 0.47 | 1,891 tok/s | eta 4m36s
+2026-12-01T18:38:58Z INFO    step     50/300 ( 16.7%) | loss 7.8851 | lr 1.95e-03 | gnorm 0.41 | 1,887 tok/s | eta 4m31s
+2026-12-01T18:38:58Z INFO    checkpoint saved at step 50 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:38:59Z INFO    eval step     50/300 | val loss 7.8012 (best 7.8012) | 4,096 val tokens in 0.8s
+2026-12-01T18:39:05Z INFO    step     55/300 ( 18.3%) | loss 7.7036 | lr 1.94e-03 | gnorm 0.36 | 1,858 tok/s | eta 4m30s
+2026-12-01T18:39:10Z INFO    step     60/300 ( 20.0%) | loss 7.6646 | lr 1.92e-03 | gnorm 0.33 | 1,869 tok/s | eta 4m22s
+2026-12-01T18:39:15Z INFO    step     65/300 ( 21.7%) | loss 7.7188 | lr 1.89e-03 | gnorm 0.27 | 1,932 tok/s | eta 4m09s
+2026-12-01T18:39:18Z INFO    checkpoint saved at step 68 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:39:21Z INFO    step     70/300 ( 23.3%) | loss 7.6797 | lr 1.87e-03 | gnorm 0.32 | 1,920 tok/s | eta 4m05s
+2026-12-01T18:39:26Z INFO    step     75/300 ( 25.0%) | loss 7.7351 | lr 1.84e-03 | gnorm 0.37 | 1,923 tok/s | eta 3m59s
+2026-12-01T18:39:31Z INFO    step     80/300 ( 26.7%) | loss 7.6466 | lr 1.81e-03 | gnorm 0.40 | 1,929 tok/s | eta 3m53s
+2026-12-01T18:39:37Z INFO    step     85/300 ( 28.3%) | loss 7.6283 | lr 1.78e-03 | gnorm 0.31 | 1,932 tok/s | eta 3m47s
+2026-12-01T18:39:39Z INFO    checkpoint saved at step 87 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:39:42Z INFO    step     90/300 ( 30.0%) | loss 7.5010 | lr 1.74e-03 | gnorm 0.37 | 1,930 tok/s | eta 3m42s
+2026-12-01T18:39:48Z INFO    step     95/300 ( 31.7%) | loss 7.5615 | lr 1.71e-03 | gnorm 0.55 | 1,931 tok/s | eta 3m37s
+2026-12-01T18:39:53Z INFO    step    100/300 ( 33.3%) | loss 7.6119 | lr 1.67e-03 | gnorm 0.32 | 1,932 tok/s | eta 3m31s
+2026-12-01T18:39:53Z INFO    checkpoint saved at step 100 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:39:54Z INFO    eval step    100/300 | val loss 7.5592 (best 7.5592) | 4,096 val tokens in 0.9s
+2026-12-01T18:39:59Z INFO    step    105/300 ( 35.0%) | loss 7.5056 | lr 1.63e-03 | gnorm 0.67 | 1,908 tok/s | eta 3m29s
+2026-12-01T18:40:05Z INFO    step    110/300 ( 36.7%) | loss 7.5661 | lr 1.59e-03 | gnorm 0.36 | 1,898 tok/s | eta 3m24s
+2026-12-01T18:40:10Z INFO    step    115/300 ( 38.3%) | loss 7.4835 | lr 1.54e-03 | gnorm 0.37 | 1,914 tok/s | eta 3m17s
+2026-12-01T18:40:13Z INFO    checkpoint saved at step 118 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:40:16Z INFO    step    120/300 ( 40.0%) | loss 7.6151 | lr 1.50e-03 | gnorm 0.71 | 1,910 tok/s | eta 3m12s
+2026-12-01T18:40:21Z INFO    step    125/300 ( 41.7%) | loss 7.5016 | lr 1.45e-03 | gnorm 0.48 | 1,904 tok/s | eta 3m08s
+2026-12-01T18:40:26Z INFO    step    130/300 ( 43.3%) | loss 7.4328 | lr 1.41e-03 | gnorm 0.48 | 1,924 tok/s | eta 3m00s
+2026-12-01T18:40:32Z INFO    step    135/300 ( 45.0%) | loss 7.2882 | lr 1.36e-03 | gnorm 0.46 | 1,915 tok/s | eta 2m56s
+2026-12-01T18:40:34Z INFO    checkpoint saved at step 137 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:40:38Z INFO    step    140/300 ( 46.7%) | loss 7.4051 | lr 1.31e-03 | gnorm 0.42 | 1,868 tok/s | eta 2m55s
+2026-12-01T18:40:44Z INFO    step    145/300 ( 48.3%) | loss 7.3380 | lr 1.26e-03 | gnorm 0.32 | 1,841 tok/s | eta 2m52s
+2026-12-01T18:40:49Z INFO    step    150/300 ( 50.0%) | loss 7.3899 | lr 1.21e-03 | gnorm 0.38 | 1,806 tok/s | eta 2m50s
+2026-12-01T18:40:49Z INFO    checkpoint saved at step 150 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:40:50Z INFO    eval step    150/300 | val loss 7.4071 (best 7.4071) | 4,096 val tokens in 0.9s
+2026-12-01T18:40:56Z INFO    step    155/300 ( 51.7%) | loss 7.3104 | lr 1.16e-03 | gnorm 0.41 | 1,769 tok/s | eta 2m47s
+2026-12-01T18:41:02Z INFO    step    160/300 ( 53.3%) | loss 7.4754 | lr 1.11e-03 | gnorm 0.47 | 1,769 tok/s | eta 2m42s
+2026-12-01T18:41:08Z INFO    step    165/300 ( 55.0%) | loss 7.2947 | lr 1.06e-03 | gnorm 0.49 | 1,770 tok/s | eta 2m36s
+2026-12-01T18:41:10Z INFO    checkpoint saved at step 167 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:41:14Z INFO    step    170/300 ( 56.7%) | loss 7.3874 | lr 1.01e-03 | gnorm 0.46 | 1,765 tok/s | eta 2m30s
+2026-12-01T18:41:19Z INFO    step    175/300 ( 58.3%) | loss 7.3907 | lr 9.59e-04 | gnorm 0.42 | 1,797 tok/s | eta 2m22s
+2026-12-01T18:41:24Z INFO    step    180/300 ( 60.0%) | loss 7.3485 | lr 9.10e-04 | gnorm 0.57 | 1,851 tok/s | eta 2m12s
+2026-12-01T18:41:30Z INFO    step    185/300 ( 61.7%) | loss 7.2289 | lr 8.61e-04 | gnorm 0.43 | 1,913 tok/s | eta 2m03s
+2026-12-01T18:41:31Z INFO    checkpoint saved at step 186 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:41:35Z INFO    step    190/300 ( 63.3%) | loss 7.0669 | lr 8.12e-04 | gnorm 0.42 | 1,953 tok/s | eta 1m55s
+2026-12-01T18:41:40Z INFO    step    195/300 ( 65.0%) | loss 7.3572 | lr 7.65e-04 | gnorm 0.76 | 1,974 tok/s | eta 1m48s
+2026-12-01T18:41:45Z INFO    step    200/300 ( 66.7%) | loss 7.1396 | lr 7.19e-04 | gnorm 0.41 | 1,974 tok/s | eta 1m43s
+2026-12-01T18:41:46Z INFO    checkpoint saved at step 200 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:41:46Z INFO    eval step    200/300 | val loss 7.2882 (best 7.2882) | 4,096 val tokens in 0.8s
+2026-12-01T18:41:52Z INFO    step    205/300 ( 68.3%) | loss 7.3809 | lr 6.74e-04 | gnorm 0.96 | 1,942 tok/s | eta 1m40s
+2026-12-01T18:41:57Z INFO    step    210/300 ( 70.0%) | loss 7.5954 | lr 6.30e-04 | gnorm 0.79 | 1,941 tok/s | eta 1m34s
+2026-12-01T18:42:02Z INFO    step    215/300 ( 71.7%) | loss 7.3458 | lr 5.87e-04 | gnorm 0.58 | 1,946 tok/s | eta 1m29s
+2026-12-01T18:42:07Z INFO    checkpoint saved at step 219 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:42:08Z INFO    step    220/300 ( 73.3%) | loss 7.4099 | lr 5.47e-04 | gnorm 0.79 | 1,936 tok/s | eta 1m24s
+2026-12-01T18:42:13Z INFO    step    225/300 ( 75.0%) | loss 7.2713 | lr 5.08e-04 | gnorm 0.59 | 1,934 tok/s | eta 1m19s
+2026-12-01T18:42:19Z INFO    step    230/300 ( 76.7%) | loss 7.2594 | lr 4.71e-04 | gnorm 0.46 | 1,941 tok/s | eta 1m13s
+2026-12-01T18:42:24Z INFO    step    235/300 ( 78.3%) | loss 7.2008 | lr 4.36e-04 | gnorm 0.44 | 1,941 tok/s | eta 1m08s
+2026-12-01T18:42:27Z INFO    checkpoint saved at step 238 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:42:29Z INFO    step    240/300 ( 80.0%) | loss 7.0534 | lr 4.03e-04 | gnorm 0.50 | 1,940 tok/s | eta 1m03s
+2026-12-01T18:42:35Z INFO    step    245/300 ( 81.7%) | loss 7.1132 | lr 3.72e-04 | gnorm 0.55 | 1,949 tok/s | eta 57s
+2026-12-01T18:42:40Z INFO    step    250/300 ( 83.3%) | loss 7.1314 | lr 3.43e-04 | gnorm 0.54 | 1,956 tok/s | eta 52s
+2026-12-01T18:42:40Z INFO    checkpoint saved at step 250 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:42:41Z INFO    eval step    250/300 | val loss 7.2179 (best 7.2179) | 4,096 val tokens in 0.9s
+2026-12-01T18:42:46Z INFO    step    255/300 ( 85.0%) | loss 7.1540 | lr 3.17e-04 | gnorm 0.42 | 1,935 tok/s | eta 47s
+2026-12-01T18:42:51Z INFO    step    260/300 ( 86.7%) | loss 7.0345 | lr 2.94e-04 | gnorm 0.60 | 1,933 tok/s | eta 42s
+2026-12-01T18:42:57Z INFO    step    265/300 ( 88.3%) | loss 6.9684 | lr 2.72e-04 | gnorm 0.50 | 1,952 tok/s | eta 36s
+2026-12-01T18:43:01Z INFO    checkpoint saved at step 269 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:43:02Z INFO    step    270/300 ( 90.0%) | loss 7.2433 | lr 2.54e-04 | gnorm 0.61 | 1,947 tok/s | eta 31s
+2026-12-01T18:43:07Z INFO    step    275/300 ( 91.7%) | loss 7.0133 | lr 2.38e-04 | gnorm 0.58 | 1,945 tok/s | eta 26s
+2026-12-01T18:43:13Z INFO    step    280/300 ( 93.3%) | loss 6.9587 | lr 2.25e-04 | gnorm 0.54 | 1,965 tok/s | eta 20s
+2026-12-01T18:43:21Z INFO    step    285/300 ( 95.0%) | loss 7.1336 | lr 2.14e-04 | gnorm 0.60 | 1,676 tok/s | eta 18s
+2026-12-01T18:43:22Z INFO    checkpoint saved at step 285 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:43:32Z INFO    step    290/300 ( 96.7%) | loss 7.0996 | lr 2.07e-04 | gnorm 0.52 | 1,375 tok/s | eta 14s
+2026-12-01T18:43:43Z INFO    step    295/300 ( 98.3%) | loss 7.3181 | lr 2.02e-04 | gnorm 0.50 | 1,173 tok/s | eta 8s
+2026-12-01T18:43:43Z INFO    checkpoint saved at step 295 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:43:54Z INFO    step    300/300 (100.0%) | loss 7.1594 | lr 2.00e-04 | gnorm 0.71 | 1,004 tok/s | eta 0s
+2026-12-01T18:43:54Z INFO    checkpoint saved at step 300 (end of training, 38.0 MB, 0.3s)
+2026-12-01T18:43:56Z INFO    eval step    300/300 | val loss 7.1891 (best 7.1891) | 4,096 val tokens in 1.3s
+2026-12-01T18:45:03Z INFO    FINAL EVAL (whole split) step    300/300 | val loss 7.2246 | 302,208 val tokens in 67.3s
+2026-12-01T18:45:15Z INFO    HellaSwag accuracy 0.2700 (27/100)
+2026-12-01T18:45:16Z INFO    RUN COMPLETE: val loss 7.2246 | 614,400 tokens in 5m40s of training (1,803 tok/s)
+2026-12-01T18:45:22Z INFO    <<< run 'r2-rmsnorm' done: val loss 7.2246
+2026-12-01T18:45:25Z INFO    >>> run 'r3-swiglu' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:45:26Z INFO    ==============================================================================
+2026-12-01T18:45:26Z INFO    run 'r3-swiglu' of experiment 'rehearsal' | session 2026-12-01T18:45:26Z-29354 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:45:28Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:45:29Z INFO    model: 3,316,136 parameters | pos=rope norm=rmsnorm mlp=swiglu attention=mha
+2026-12-01T18:45:29Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity 1679147206f58b43
+2026-12-01T18:45:35Z INFO    no checkpoint found: starting from step 0
+2026-12-01T18:45:36Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:45:36Z INFO    eval step      0/300 | val loss 10.8334 (best 10.8334) | 4,096 val tokens in 0.7s
+2026-12-01T18:45:41Z INFO    step      5/300 (  1.7%) | loss 10.7872 | lr 5.00e-04 | gnorm 1.97 | 2,010 tok/s | eta 5m00s
+2026-12-01T18:45:46Z INFO    step     10/300 (  3.3%) | loss 10.5326 | lr 1.00e-03 | gnorm 0.80 | 2,029 tok/s | eta 4m52s
+2026-12-01T18:45:51Z INFO    step     15/300 (  5.0%) | loss 10.1724 | lr 1.50e-03 | gnorm 0.75 | 2,034 tok/s | eta 4m46s
+2026-12-01T18:45:57Z INFO    step     20/300 (  6.7%) | loss 9.6588 | lr 2.00e-03 | gnorm 0.72 | 2,023 tok/s | eta 4m43s
+2026-12-01T18:45:57Z INFO    checkpoint saved at step 20 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:46:02Z INFO    step     25/300 (  8.3%) | loss 9.0155 | lr 2.00e-03 | gnorm 0.80 | 1,997 tok/s | eta 4m41s
+2026-12-01T18:46:07Z INFO    step     30/300 ( 10.0%) | loss 8.7287 | lr 2.00e-03 | gnorm 0.72 | 1,988 tok/s | eta 4m38s
+2026-12-01T18:46:12Z INFO    step     35/300 ( 11.7%) | loss 8.3105 | lr 1.99e-03 | gnorm 0.73 | 1,995 tok/s | eta 4m32s
+2026-12-01T18:46:17Z INFO    step     40/300 ( 13.3%) | loss 7.9821 | lr 1.98e-03 | gnorm 0.64 | 2,007 tok/s | eta 4m25s
+2026-12-01T18:46:17Z INFO    checkpoint saved at step 40 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:46:23Z INFO    step     45/300 ( 15.0%) | loss 8.0778 | lr 1.97e-03 | gnorm 0.50 | 2,013 tok/s | eta 4m19s
+2026-12-01T18:46:28Z INFO    step     50/300 ( 16.7%) | loss 7.8439 | lr 1.95e-03 | gnorm 0.50 | 2,010 tok/s | eta 4m14s
+2026-12-01T18:46:28Z INFO    checkpoint saved at step 50 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:46:29Z INFO    eval step     50/300 | val loss 7.7601 (best 7.7601) | 4,096 val tokens in 0.8s
+2026-12-01T18:46:34Z INFO    step     55/300 ( 18.3%) | loss 7.6444 | lr 1.94e-03 | gnorm 0.61 | 1,974 tok/s | eta 4m14s
+2026-12-01T18:46:39Z INFO    step     60/300 ( 20.0%) | loss 7.5930 | lr 1.92e-03 | gnorm 0.74 | 1,965 tok/s | eta 4m10s
+2026-12-01T18:46:44Z INFO    step     65/300 ( 21.7%) | loss 7.6340 | lr 1.89e-03 | gnorm 0.60 | 1,987 tok/s | eta 4m02s
+2026-12-01T18:46:49Z INFO    checkpoint saved at step 69 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:46:50Z INFO    step     70/300 ( 23.3%) | loss 7.5806 | lr 1.87e-03 | gnorm 0.46 | 1,989 tok/s | eta 3m56s
+2026-12-01T18:46:55Z INFO    step     75/300 ( 25.0%) | loss 7.6417 | lr 1.84e-03 | gnorm 0.50 | 1,986 tok/s | eta 3m51s
+2026-12-01T18:47:00Z INFO    step     80/300 ( 26.7%) | loss 7.5299 | lr 1.81e-03 | gnorm 0.63 | 1,995 tok/s | eta 3m45s
+2026-12-01T18:47:05Z INFO    step     85/300 ( 28.3%) | loss 7.5198 | lr 1.78e-03 | gnorm 0.36 | 1,989 tok/s | eta 3m41s
+2026-12-01T18:47:10Z INFO    checkpoint saved at step 89 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:47:11Z INFO    step     90/300 ( 30.0%) | loss 7.3852 | lr 1.74e-03 | gnorm 0.37 | 1,983 tok/s | eta 3m36s
+2026-12-01T18:47:16Z INFO    step     95/300 ( 31.7%) | loss 7.4230 | lr 1.71e-03 | gnorm 0.48 | 1,987 tok/s | eta 3m31s
+2026-12-01T18:47:21Z INFO    step    100/300 ( 33.3%) | loss 7.5127 | lr 1.67e-03 | gnorm 0.62 | 1,997 tok/s | eta 3m25s
+2026-12-01T18:47:21Z INFO    checkpoint saved at step 100 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:47:22Z INFO    eval step    100/300 | val loss 7.4589 (best 7.4589) | 4,096 val tokens in 0.8s
+2026-12-01T18:47:27Z INFO    step    105/300 ( 35.0%) | loss 7.4084 | lr 1.63e-03 | gnorm 0.70 | 1,970 tok/s | eta 3m22s
+2026-12-01T18:47:32Z INFO    step    110/300 ( 36.7%) | loss 7.4589 | lr 1.59e-03 | gnorm 0.46 | 1,982 tok/s | eta 3m16s
+2026-12-01T18:47:37Z INFO    step    115/300 ( 38.3%) | loss 7.3699 | lr 1.54e-03 | gnorm 0.43 | 2,013 tok/s | eta 3m08s
+2026-12-01T18:47:41Z INFO    checkpoint saved at step 119 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:47:43Z INFO    step    120/300 ( 40.0%) | loss 7.4844 | lr 1.50e-03 | gnorm 0.69 | 2,000 tok/s | eta 3m04s
+2026-12-01T18:47:48Z INFO    step    125/300 ( 41.7%) | loss 7.3846 | lr 1.45e-03 | gnorm 0.58 | 2,008 tok/s | eta 2m58s
+2026-12-01T18:47:53Z INFO    step    130/300 ( 43.3%) | loss 7.3457 | lr 1.41e-03 | gnorm 1.35 | 2,007 tok/s | eta 2m53s
+2026-12-01T18:47:58Z INFO    step    135/300 ( 45.0%) | loss 7.1752 | lr 1.36e-03 | gnorm 0.78 | 1,998 tok/s | eta 2m49s
+2026-12-01T18:48:02Z INFO    checkpoint saved at step 139 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:48:03Z INFO    step    140/300 ( 46.7%) | loss 7.2875 | lr 1.31e-03 | gnorm 0.47 | 1,993 tok/s | eta 2m44s
+2026-12-01T18:48:09Z INFO    step    145/300 ( 48.3%) | loss 7.2231 | lr 1.26e-03 | gnorm 0.65 | 1,990 tok/s | eta 2m39s
+2026-12-01T18:48:14Z INFO    step    150/300 ( 50.0%) | loss 7.2852 | lr 1.21e-03 | gnorm 0.58 | 1,993 tok/s | eta 2m34s
+2026-12-01T18:48:14Z INFO    checkpoint saved at step 150 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:48:15Z INFO    eval step    150/300 | val loss 7.3126 (best 7.3126) | 4,096 val tokens in 0.8s
+2026-12-01T18:48:20Z INFO    step    155/300 ( 51.7%) | loss 7.2120 | lr 1.16e-03 | gnorm 0.76 | 1,974 tok/s | eta 2m30s
+2026-12-01T18:48:25Z INFO    step    160/300 ( 53.3%) | loss 7.3823 | lr 1.11e-03 | gnorm 0.71 | 1,978 tok/s | eta 2m24s
+2026-12-01T18:48:30Z INFO    step    165/300 ( 55.0%) | loss 7.2032 | lr 1.06e-03 | gnorm 0.70 | 2,009 tok/s | eta 2m17s
+2026-12-01T18:48:34Z INFO    checkpoint saved at step 169 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:48:35Z INFO    step    170/300 ( 56.7%) | loss 7.2941 | lr 1.01e-03 | gnorm 0.58 | 2,002 tok/s | eta 2m13s
+2026-12-01T18:48:41Z INFO    step    175/300 ( 58.3%) | loss 7.2954 | lr 9.59e-04 | gnorm 0.72 | 2,004 tok/s | eta 2m07s
+2026-12-01T18:48:46Z INFO    step    180/300 ( 60.0%) | loss 7.2596 | lr 9.10e-04 | gnorm 0.52 | 1,996 tok/s | eta 2m03s
+2026-12-01T18:48:51Z INFO    step    185/300 ( 61.7%) | loss 7.1595 | lr 8.61e-04 | gnorm 0.56 | 1,981 tok/s | eta 1m58s
+2026-12-01T18:48:55Z INFO    checkpoint saved at step 189 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:48:56Z INFO    step    190/300 ( 63.3%) | loss 6.9687 | lr 8.12e-04 | gnorm 0.78 | 1,981 tok/s | eta 1m53s
+2026-12-01T18:49:02Z INFO    step    195/300 ( 65.0%) | loss 7.2309 | lr 7.65e-04 | gnorm 0.82 | 1,973 tok/s | eta 1m48s
+2026-12-01T18:49:07Z INFO    step    200/300 ( 66.7%) | loss 7.0434 | lr 7.19e-04 | gnorm 0.87 | 1,980 tok/s | eta 1m43s
+2026-12-01T18:49:07Z INFO    checkpoint saved at step 200 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:49:08Z INFO    eval step    200/300 | val loss 7.2051 (best 7.2051) | 4,096 val tokens in 0.8s
+2026-12-01T18:49:13Z INFO    step    205/300 ( 68.3%) | loss 7.2989 | lr 6.74e-04 | gnorm 0.69 | 1,971 tok/s | eta 1m38s
+2026-12-01T18:49:18Z INFO    step    210/300 ( 70.0%) | loss 7.5115 | lr 6.30e-04 | gnorm 0.84 | 1,968 tok/s | eta 1m33s
+2026-12-01T18:49:23Z INFO    step    215/300 ( 71.7%) | loss 7.2623 | lr 5.87e-04 | gnorm 0.68 | 1,993 tok/s | eta 1m27s
+2026-12-01T18:49:27Z INFO    checkpoint saved at step 219 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:49:29Z INFO    step    220/300 ( 73.3%) | loss 7.3280 | lr 5.47e-04 | gnorm 0.81 | 1,991 tok/s | eta 1m22s
+2026-12-01T18:49:34Z INFO    step    225/300 ( 75.0%) | loss 7.1802 | lr 5.08e-04 | gnorm 0.83 | 1,989 tok/s | eta 1m17s
+2026-12-01T18:49:39Z INFO    step    230/300 ( 76.7%) | loss 7.1805 | lr 4.71e-04 | gnorm 0.71 | 1,990 tok/s | eta 1m12s
+2026-12-01T18:49:44Z INFO    step    235/300 ( 78.3%) | loss 7.1020 | lr 4.36e-04 | gnorm 0.57 | 1,989 tok/s | eta 1m06s
+2026-12-01T18:49:48Z INFO    checkpoint saved at step 239 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:49:49Z INFO    step    240/300 ( 80.0%) | loss 6.9614 | lr 4.03e-04 | gnorm 0.68 | 1,982 tok/s | eta 1m01s
+2026-12-01T18:49:55Z INFO    step    245/300 ( 81.7%) | loss 7.0182 | lr 3.72e-04 | gnorm 0.48 | 1,980 tok/s | eta 56s
+2026-12-01T18:50:00Z INFO    step    250/300 ( 83.3%) | loss 7.0425 | lr 3.43e-04 | gnorm 0.50 | 1,972 tok/s | eta 51s
+2026-12-01T18:50:00Z INFO    checkpoint saved at step 250 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:50:01Z INFO    eval step    250/300 | val loss 7.1408 (best 7.1408) | 4,096 val tokens in 0.9s
+2026-12-01T18:50:06Z INFO    step    255/300 ( 85.0%) | loss 7.0421 | lr 3.17e-04 | gnorm 0.49 | 1,946 tok/s | eta 47s
+2026-12-01T18:50:12Z INFO    step    260/300 ( 86.7%) | loss 6.9328 | lr 2.94e-04 | gnorm 0.59 | 1,950 tok/s | eta 42s
+2026-12-01T18:50:17Z INFO    step    265/300 ( 88.3%) | loss 6.8869 | lr 2.72e-04 | gnorm 0.65 | 1,976 tok/s | eta 36s
+2026-12-01T18:50:21Z INFO    checkpoint saved at step 269 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:50:22Z INFO    step    270/300 ( 90.0%) | loss 7.1638 | lr 2.54e-04 | gnorm 0.72 | 1,982 tok/s | eta 30s
+2026-12-01T18:50:27Z INFO    step    275/300 ( 91.7%) | loss 6.9294 | lr 2.38e-04 | gnorm 0.63 | 1,989 tok/s | eta 25s
+2026-12-01T18:50:32Z INFO    step    280/300 ( 93.3%) | loss 6.8723 | lr 2.25e-04 | gnorm 0.54 | 1,996 tok/s | eta 20s
+2026-12-01T18:50:37Z INFO    step    285/300 ( 95.0%) | loss 7.0349 | lr 2.14e-04 | gnorm 0.73 | 1,997 tok/s | eta 15s
+2026-12-01T18:50:42Z INFO    checkpoint saved at step 289 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:50:43Z INFO    step    290/300 ( 96.7%) | loss 7.0183 | lr 2.07e-04 | gnorm 0.61 | 1,998 tok/s | eta 10s
+2026-12-01T18:50:48Z INFO    step    295/300 ( 98.3%) | loss 7.2439 | lr 2.02e-04 | gnorm 0.62 | 1,981 tok/s | eta 5s
+2026-12-01T18:50:53Z INFO    step    300/300 (100.0%) | loss 7.0835 | lr 2.00e-04 | gnorm 0.61 | 1,978 tok/s | eta 0s
+2026-12-01T18:50:53Z INFO    checkpoint saved at step 300 (end of training, 38.0 MB, 0.2s)
+2026-12-01T18:50:54Z INFO    eval step    300/300 | val loss 7.1050 (best 7.1050) | 4,096 val tokens in 0.8s
+2026-12-01T18:51:49Z INFO    FINAL EVAL (whole split) step    300/300 | val loss 7.1443 | 302,208 val tokens in 55.1s
+2026-12-01T18:51:59Z INFO    HellaSwag accuracy 0.2700 (27/100)
+2026-12-01T18:52:00Z INFO    RUN COMPLETE: val loss 7.1443 | 614,400 tokens in 5m08s of training (1,989 tok/s)
+2026-12-01T18:52:08Z INFO    <<< run 'r3-swiglu' done: val loss 7.1443
+2026-12-01T18:52:10Z INFO    >>> run 'r4-mla' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:52:12Z INFO    ==============================================================================
+2026-12-01T18:52:12Z INFO    run 'r4-mla' of experiment 'rehearsal' | session 2026-12-01T18:52:12Z-37310 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:52:13Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:52:15Z INFO    model: 3,327,208 parameters | pos=rope norm=rmsnorm mlp=swiglu attention=mla
+2026-12-01T18:52:15Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity 7bc0931e9d028c30
+2026-12-01T18:52:21Z INFO    no checkpoint found: starting from step 0
+2026-12-01T18:52:21Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:52:22Z INFO    eval step      0/300 | val loss 10.8345 (best 10.8345) | 4,096 val tokens in 0.7s
+2026-12-01T18:52:27Z INFO    step      5/300 (  1.7%) | loss 10.7913 | lr 5.00e-04 | gnorm 1.91 | 1,962 tok/s | eta 5m07s
+2026-12-01T18:52:32Z INFO    step     10/300 (  3.3%) | loss 10.5378 | lr 1.00e-03 | gnorm 0.85 | 1,986 tok/s | eta 4m59s
+2026-12-01T18:52:37Z INFO    step     15/300 (  5.0%) | loss 10.1757 | lr 1.50e-03 | gnorm 0.78 | 1,995 tok/s | eta 4m52s
+2026-12-01T18:52:42Z INFO    checkpoint saved at step 19 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:52:43Z INFO    step     20/300 (  6.7%) | loss 9.6813 | lr 2.00e-03 | gnorm 0.72 | 1,972 tok/s | eta 4m50s
+2026-12-01T18:52:48Z INFO    step     25/300 (  8.3%) | loss 9.0242 | lr 2.00e-03 | gnorm 0.81 | 1,942 tok/s | eta 4m49s
+2026-12-01T18:52:53Z INFO    step     30/300 ( 10.0%) | loss 8.7381 | lr 2.00e-03 | gnorm 0.72 | 1,942 tok/s | eta 4m44s
+2026-12-01T18:52:59Z INFO    step     35/300 ( 11.7%) | loss 8.3231 | lr 1.99e-03 | gnorm 0.73 | 1,936 tok/s | eta 4m40s
+2026-12-01T18:53:02Z INFO    checkpoint saved at step 38 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:53:04Z INFO    step     40/300 ( 13.3%) | loss 7.9856 | lr 1.98e-03 | gnorm 0.64 | 1,928 tok/s | eta 4m36s
+2026-12-01T18:53:10Z INFO    step     45/300 ( 15.0%) | loss 8.0784 | lr 1.97e-03 | gnorm 0.48 | 1,942 tok/s | eta 4m28s
+2026-12-01T18:53:15Z INFO    step     50/300 ( 16.7%) | loss 7.8376 | lr 1.95e-03 | gnorm 0.48 | 1,941 tok/s | eta 4m23s
+2026-12-01T18:53:15Z INFO    checkpoint saved at step 50 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:53:16Z INFO    eval step     50/300 | val loss 7.7577 (best 7.7577) | 4,096 val tokens in 0.8s
+2026-12-01T18:53:21Z INFO    step     55/300 ( 18.3%) | loss 7.6490 | lr 1.94e-03 | gnorm 0.46 | 1,917 tok/s | eta 4m21s
+2026-12-01T18:53:26Z INFO    step     60/300 ( 20.0%) | loss 7.6112 | lr 1.92e-03 | gnorm 0.36 | 1,946 tok/s | eta 4m12s
+2026-12-01T18:53:32Z INFO    step     65/300 ( 21.7%) | loss 7.6508 | lr 1.89e-03 | gnorm 0.74 | 1,965 tok/s | eta 4m04s
+2026-12-01T18:53:36Z INFO    checkpoint saved at step 69 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:53:37Z INFO    step     70/300 ( 23.3%) | loss 7.5971 | lr 1.87e-03 | gnorm 0.76 | 1,961 tok/s | eta 4m00s
+2026-12-01T18:53:42Z INFO    step     75/300 ( 25.0%) | loss 7.6585 | lr 1.84e-03 | gnorm 0.70 | 1,956 tok/s | eta 3m55s
+2026-12-01T18:53:48Z INFO    step     80/300 ( 26.7%) | loss 7.5480 | lr 1.81e-03 | gnorm 0.45 | 1,941 tok/s | eta 3m52s
+2026-12-01T18:53:53Z INFO    step     85/300 ( 28.3%) | loss 7.5328 | lr 1.78e-03 | gnorm 0.40 | 1,936 tok/s | eta 3m47s
+2026-12-01T18:53:56Z INFO    checkpoint saved at step 88 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:53:58Z INFO    step     90/300 ( 30.0%) | loss 7.4185 | lr 1.74e-03 | gnorm 0.53 | 1,930 tok/s | eta 3m42s
+2026-12-01T18:54:04Z INFO    step     95/300 ( 31.7%) | loss 7.4378 | lr 1.71e-03 | gnorm 0.59 | 1,921 tok/s | eta 3m38s
+2026-12-01T18:54:09Z INFO    step    100/300 ( 33.3%) | loss 7.5242 | lr 1.67e-03 | gnorm 0.49 | 1,934 tok/s | eta 3m31s
+2026-12-01T18:54:09Z INFO    checkpoint saved at step 100 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:54:10Z INFO    eval step    100/300 | val loss 7.4549 (best 7.4549) | 4,096 val tokens in 0.8s
+2026-12-01T18:54:16Z INFO    step    105/300 ( 35.0%) | loss 7.3943 | lr 1.63e-03 | gnorm 0.52 | 1,902 tok/s | eta 3m29s
+2026-12-01T18:54:21Z INFO    step    110/300 ( 36.7%) | loss 7.4632 | lr 1.59e-03 | gnorm 0.59 | 1,907 tok/s | eta 3m24s
+2026-12-01T18:54:31Z INFO    step    115/300 ( 38.3%) | loss 7.3928 | lr 1.54e-03 | gnorm 0.56 | 1,555 tok/s | eta 4m03s
+2026-12-01T18:54:32Z INFO    checkpoint saved at step 115 (periodic, 38.1 MB, 0.3s)
+2026-12-01T18:54:42Z INFO    step    120/300 ( 40.0%) | loss 7.5232 | lr 1.50e-03 | gnorm 0.93 | 1,281 tok/s | eta 4m47s
+2026-12-01T18:54:53Z INFO    step    125/300 ( 41.7%) | loss 7.3871 | lr 1.45e-03 | gnorm 0.62 | 1,099 tok/s | eta 5m26s
+2026-12-01T18:54:54Z INFO    checkpoint saved at step 125 (periodic, 38.1 MB, 0.3s)
+2026-12-01T18:55:05Z INFO    step    130/300 ( 43.3%) | loss 7.3352 | lr 1.41e-03 | gnorm 0.63 | 955 tok/s | eta 6m04s
+2026-12-01T18:55:15Z INFO    step    135/300 ( 45.0%) | loss 7.2009 | lr 1.36e-03 | gnorm 0.81 | 949 tok/s | eta 5m56s
+2026-12-01T18:55:16Z INFO    checkpoint saved at step 135 (periodic, 38.1 MB, 0.3s)
+2026-12-01T18:55:26Z INFO    step    140/300 ( 46.7%) | loss 7.3182 | lr 1.31e-03 | gnorm 0.54 | 947 tok/s | eta 5m45s
+2026-12-01T18:55:33Z INFO    step    145/300 ( 48.3%) | loss 7.2326 | lr 1.26e-03 | gnorm 0.86 | 1,042 tok/s | eta 5m04s
+2026-12-01T18:55:37Z INFO    checkpoint saved at step 148 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:55:39Z INFO    step    150/300 ( 50.0%) | loss 7.3004 | lr 1.21e-03 | gnorm 0.41 | 1,208 tok/s | eta 4m14s
+2026-12-01T18:55:39Z INFO    checkpoint saved at step 150 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:55:40Z INFO    eval step    150/300 | val loss 7.3183 (best 7.3183) | 4,096 val tokens in 0.8s
+2026-12-01T18:55:46Z INFO    step    155/300 ( 51.7%) | loss 7.2138 | lr 1.16e-03 | gnorm 0.54 | 1,418 tok/s | eta 3m29s
+2026-12-01T18:55:51Z INFO    step    160/300 ( 53.3%) | loss 7.3864 | lr 1.11e-03 | gnorm 0.58 | 1,752 tok/s | eta 2m43s
+2026-12-01T18:55:56Z INFO    step    165/300 ( 55.0%) | loss 7.1934 | lr 1.06e-03 | gnorm 0.60 | 1,893 tok/s | eta 2m26s
+2026-12-01T18:56:00Z INFO    checkpoint saved at step 168 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:56:02Z INFO    step    170/300 ( 56.7%) | loss 7.3173 | lr 1.01e-03 | gnorm 0.49 | 1,903 tok/s | eta 2m19s
+2026-12-01T18:56:07Z INFO    step    175/300 ( 58.3%) | loss 7.3091 | lr 9.59e-04 | gnorm 0.64 | 1,916 tok/s | eta 2m13s
+2026-12-01T18:56:12Z INFO    step    180/300 ( 60.0%) | loss 7.2717 | lr 9.10e-04 | gnorm 0.66 | 1,934 tok/s | eta 2m07s
+2026-12-01T18:56:18Z INFO    step    185/300 ( 61.7%) | loss 7.1686 | lr 8.61e-04 | gnorm 0.73 | 1,912 tok/s | eta 2m03s
+2026-12-01T18:56:20Z INFO    checkpoint saved at step 187 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:56:23Z INFO    step    190/300 ( 63.3%) | loss 6.9991 | lr 8.12e-04 | gnorm 0.87 | 1,913 tok/s | eta 1m57s
+2026-12-01T18:56:29Z INFO    step    195/300 ( 65.0%) | loss 7.2749 | lr 7.65e-04 | gnorm 0.86 | 1,924 tok/s | eta 1m51s
+2026-12-01T18:56:34Z INFO    step    200/300 ( 66.7%) | loss 7.0524 | lr 7.19e-04 | gnorm 0.56 | 1,932 tok/s | eta 1m46s
+2026-12-01T18:56:34Z INFO    checkpoint saved at step 200 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:56:35Z INFO    eval step    200/300 | val loss 7.2232 (best 7.2232) | 4,096 val tokens in 0.8s
+2026-12-01T18:56:40Z INFO    step    205/300 ( 68.3%) | loss 7.3235 | lr 6.74e-04 | gnorm 0.87 | 1,935 tok/s | eta 1m40s
+2026-12-01T18:56:46Z INFO    step    210/300 ( 70.0%) | loss 7.5384 | lr 6.30e-04 | gnorm 0.86 | 1,947 tok/s | eta 1m34s
+2026-12-01T18:56:51Z INFO    step    215/300 ( 71.7%) | loss 7.2752 | lr 5.87e-04 | gnorm 0.77 | 1,963 tok/s | eta 1m28s
+2026-12-01T18:56:55Z INFO    checkpoint saved at step 219 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:56:56Z INFO    step    220/300 ( 73.3%) | loss 7.3602 | lr 5.47e-04 | gnorm 0.86 | 1,955 tok/s | eta 1m23s
+2026-12-01T18:57:02Z INFO    step    225/300 ( 75.0%) | loss 7.2143 | lr 5.08e-04 | gnorm 0.95 | 1,944 tok/s | eta 1m19s
+2026-12-01T18:57:07Z INFO    step    230/300 ( 76.7%) | loss 7.2182 | lr 4.71e-04 | gnorm 0.77 | 1,934 tok/s | eta 1m14s
+2026-12-01T18:57:12Z INFO    step    235/300 ( 78.3%) | loss 7.1353 | lr 4.36e-04 | gnorm 0.52 | 1,933 tok/s | eta 1m08s
+2026-12-01T18:57:15Z INFO    checkpoint saved at step 238 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:57:18Z INFO    step    240/300 ( 80.0%) | loss 6.9835 | lr 4.03e-04 | gnorm 0.73 | 1,936 tok/s | eta 1m03s
+2026-12-01T18:57:23Z INFO    step    245/300 ( 81.7%) | loss 7.0428 | lr 3.72e-04 | gnorm 0.60 | 1,948 tok/s | eta 57s
+2026-12-01T18:57:28Z INFO    step    250/300 ( 83.3%) | loss 7.0564 | lr 3.43e-04 | gnorm 0.56 | 1,974 tok/s | eta 51s
+2026-12-01T18:57:28Z INFO    checkpoint saved at step 250 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:57:29Z INFO    eval step    250/300 | val loss 7.1592 (best 7.1592) | 4,096 val tokens in 0.8s
+2026-12-01T18:57:34Z INFO    step    255/300 ( 85.0%) | loss 7.0850 | lr 3.17e-04 | gnorm 0.62 | 1,952 tok/s | eta 47s
+2026-12-01T18:57:40Z INFO    step    260/300 ( 86.7%) | loss 6.9571 | lr 2.94e-04 | gnorm 0.62 | 1,945 tok/s | eta 42s
+2026-12-01T18:57:45Z INFO    step    265/300 ( 88.3%) | loss 6.9088 | lr 2.72e-04 | gnorm 0.53 | 1,962 tok/s | eta 36s
+2026-12-01T18:57:49Z INFO    checkpoint saved at step 269 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:57:50Z INFO    step    270/300 ( 90.0%) | loss 7.1926 | lr 2.54e-04 | gnorm 0.58 | 1,945 tok/s | eta 31s
+2026-12-01T18:57:56Z INFO    step    275/300 ( 91.7%) | loss 6.9474 | lr 2.38e-04 | gnorm 0.61 | 1,935 tok/s | eta 26s
+2026-12-01T18:58:01Z INFO    step    280/300 ( 93.3%) | loss 6.9032 | lr 2.25e-04 | gnorm 0.71 | 1,942 tok/s | eta 21s
+2026-12-01T18:58:06Z INFO    step    285/300 ( 95.0%) | loss 7.0648 | lr 2.14e-04 | gnorm 0.78 | 1,942 tok/s | eta 15s
+2026-12-01T18:58:09Z INFO    checkpoint saved at step 288 (periodic, 38.1 MB, 0.2s)
+2026-12-01T18:58:12Z INFO    step    290/300 ( 96.7%) | loss 7.0320 | lr 2.07e-04 | gnorm 0.60 | 1,932 tok/s | eta 10s
+2026-12-01T18:58:17Z INFO    step    295/300 ( 98.3%) | loss 7.2505 | lr 2.02e-04 | gnorm 0.69 | 1,923 tok/s | eta 5s
+2026-12-01T18:58:22Z INFO    step    300/300 (100.0%) | loss 7.0949 | lr 2.00e-04 | gnorm 0.60 | 1,934 tok/s | eta 0s
+2026-12-01T18:58:23Z INFO    checkpoint saved at step 300 (end of training, 38.1 MB, 0.2s)
+2026-12-01T18:58:23Z INFO    eval step    300/300 | val loss 7.1326 (best 7.1326) | 4,096 val tokens in 0.8s
+2026-12-01T18:59:19Z INFO    FINAL EVAL (whole split) step    300/300 | val loss 7.1711 | 302,208 val tokens in 55.7s
+2026-12-01T18:59:31Z INFO    HellaSwag accuracy 0.2700 (27/100)
+2026-12-01T18:59:31Z INFO    RUN COMPLETE: val loss 7.1711 | 614,400 tokens in 5m51s of training (1,747 tok/s)
+2026-12-01T18:59:37Z INFO    <<< run 'r4-mla' done: val loss 7.1711
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Failed to find font weight semibold for STIXSizeFourSym, now using 700.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Failed to find font weight semibold for STIXSizeFourSym, now using 700.
+findfont: Font family 'Arial' not found.
+findfont: Failed to find font weight semibold for DejaVu Sans, now using 700.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+findfont: Font family 'Helvetica Neue' not found.
+findfont: Font family 'Arial' not found.
+2026-12-01T18:59:39Z INFO    report written to /opt/mgpt/work/experiments/rehearsal/summary.md (5 finished run(s))
+2026-12-01T18:59:58Z INFO    ==============================================================================
+2026-12-01T18:59:58Z INFO    EXPERIMENT COMPLETE: all runs complete
+2026-12-01T18:59:58Z INFO      r0-baseline              done     val loss 7.2597
+2026-12-01T18:59:58Z INFO      r1-rope                  done     val loss 7.1211
+2026-12-01T18:59:58Z INFO      r2-rmsnorm               done     val loss 7.2246
+2026-12-01T18:59:58Z INFO      r3-swiglu                done     val loss 7.1443
+2026-12-01T18:59:58Z INFO      r4-mla                   done     val loss 7.1711
+2026-12-01T18:59:58Z INFO    machine time 49m00s, estimated cost $0.25
+2026-12-01T18:59:58Z INFO    ==============================================================================
+[mgpt-supervisor 18:59:59] orchestrator exited with code 0
+[mgpt-supervisor 18:59:59] experiment complete: every run finished
+Copying file:///opt/mgpt/VM_EXIT.txt to gs://mgpt-mcr2235/mgpt/experiments/rehearsal/VM_EXIT.txt
+  
+
+Copying file:///var/log/mgpt-startup.log to gs://mgpt-mcr2235/mgpt/experiments/rehearsal/vm-logs/mgpt-startup.log
+Copying file:///var/log/mgpt-supervisor.log to gs://mgpt-mcr2235/mgpt/experiments/rehearsal/vm-logs/mgpt-supervisor.log
+  

@@ -1,0 +1,32 @@
+{
+  "billed_hours": 0.82,
+  "code_version": "63f6be6067d8",
+  "est_cost_usd": 0.24,
+  "experiment": "rehearsal",
+  "message": "all runs complete",
+  "mirror_synced": true,
+  "outcome": "complete",
+  "runs": {
+    "r0-baseline": {
+      "status": "done",
+      "val_loss": 7.259742869506797
+    },
+    "r1-rope": {
+      "status": "done",
+      "val_loss": 7.121149413719969
+    },
+    "r2-rmsnorm": {
+      "status": "done",
+      "val_loss": 7.224560600072334
+    },
+    "r3-swiglu": {
+      "status": "done",
+      "val_loss": 7.144288453647818
+    },
+    "r4-mla": {
+      "status": "done",
+      "val_loss": 7.171068337750303
+    }
+  },
+  "utc": "2026-12-01T18:59:57Z"
+}

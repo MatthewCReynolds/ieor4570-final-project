@@ -1,0 +1,11 @@
+# samples from r4-mla at step 300 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is you is was the the be of the the more not the a number. This was the way to a not be can he's the world.
+The other
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that are the local was we as the this about the the three of the the-<|endoftext|> For the the the high is a all all their a this the way of
+
+--- prompt: 'Once upon a time,'
+Once upon a time, The small of this some in the water. As is the more for the a his more is and an have and the the a be that have for the have

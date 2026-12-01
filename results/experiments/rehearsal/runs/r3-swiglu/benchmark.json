@@ -1,0 +1,17 @@
+{
+  "amp": false,
+  "compiled": false,
+  "device": "cpu",
+  "gpu": null,
+  "gpu_mem_total_bytes": null,
+  "max_steps": 300,
+  "measured_utc": "2026-12-01T18:22:40Z",
+  "micro_batch_size": 8,
+  "n_params": 3316136,
+  "peak_gpu_mem_bytes": null,
+  "projected_train_hours": 0.08445233031481318,
+  "run": "r3-swiglu",
+  "setup_s": 0.5,
+  "tok_per_s": 2020.9,
+  "tokens_per_run": 614400
+}

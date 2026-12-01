@@ -1,0 +1,15 @@
+# samples from r0-baseline at step 300 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is you is was the the the world, and the the the a number. This was the way and a not be can it� the world.
+
+It
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that are the the�s of the their the his the the� in the-<|endoftext|> The work of� as a the all all and a this the way and
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the the people that as and the water.
+The� to the the
+The the the this an more and the the single years.
+The year,

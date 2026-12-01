@@ -1,0 +1,103 @@
+2026-12-01T18:22:16Z INFO    ==============================================================================
+2026-12-01T18:22:16Z INFO    run 'r2-rmsnorm' of experiment 'rehearsal' | session 2026-12-01T18:22:16Z-2856 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:22:17Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:22:19Z INFO    model: 3,316,224 parameters | pos=rope norm=rmsnorm mlp=gelu attention=mha
+2026-12-01T18:22:19Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity 4e6416a4f42f1e00
+2026-12-01T18:22:19Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:22:25Z INFO    benchmark r2-rmsnorm: 2,044 tok/s (micro_batch 8, compiled=False) -> 0.08 h for this run's budget
+2026-12-01T18:37:54Z INFO    ==============================================================================
+2026-12-01T18:37:54Z INFO    run 'r2-rmsnorm' of experiment 'rehearsal' | session 2026-12-01T18:37:54Z-21050 | code 63f6be6067d8 | host mgpt-gpu-rehearsal
+2026-12-01T18:37:56Z INFO    device=cpu amp=off torch=2.14.1+cu126
+2026-12-01T18:37:57Z INFO    model: 3,316,224 parameters | pos=rope norm=rmsnorm mlp=gelu attention=mha
+2026-12-01T18:37:57Z INFO    budget: 614,400 tokens = 300 steps of 16 x 128 tokens | data fingerprint 743263f2105b1664 | identity 4e6416a4f42f1e00
+2026-12-01T18:38:03Z INFO    no checkpoint found: starting from step 0
+2026-12-01T18:38:04Z INFO    ready: compiled=False micro_batch=8 (x2 accumulation)
+2026-12-01T18:38:05Z INFO    eval step      0/300 | val loss 10.8387 (best 10.8387) | 4,096 val tokens in 0.8s
+2026-12-01T18:38:10Z INFO    step      5/300 (  1.7%) | loss 10.7785 | lr 5.00e-04 | gnorm 1.68 | 1,951 tok/s | eta 5m09s
+2026-12-01T18:38:15Z INFO    step     10/300 (  3.3%) | loss 10.5241 | lr 1.00e-03 | gnorm 0.77 | 1,979 tok/s | eta 5m00s
+2026-12-01T18:38:20Z INFO    step     15/300 (  5.0%) | loss 10.1511 | lr 1.50e-03 | gnorm 0.75 | 1,995 tok/s | eta 4m52s
+2026-12-01T18:38:24Z INFO    checkpoint saved at step 19 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:38:25Z INFO    step     20/300 (  6.7%) | loss 9.6537 | lr 2.00e-03 | gnorm 0.71 | 1,979 tok/s | eta 4m49s
+2026-12-01T18:38:31Z INFO    step     25/300 (  8.3%) | loss 9.0148 | lr 2.00e-03 | gnorm 0.81 | 1,960 tok/s | eta 4m47s
+2026-12-01T18:38:36Z INFO    step     30/300 ( 10.0%) | loss 8.7557 | lr 2.00e-03 | gnorm 0.72 | 1,958 tok/s | eta 4m42s
+2026-12-01T18:38:41Z INFO    step     35/300 ( 11.7%) | loss 8.3406 | lr 1.99e-03 | gnorm 0.72 | 1,945 tok/s | eta 4m39s
+2026-12-01T18:38:45Z INFO    checkpoint saved at step 39 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:38:47Z INFO    step     40/300 ( 13.3%) | loss 8.0028 | lr 1.98e-03 | gnorm 1.02 | 1,933 tok/s | eta 4m35s
+2026-12-01T18:38:53Z INFO    step     45/300 ( 15.0%) | loss 8.0906 | lr 1.97e-03 | gnorm 0.47 | 1,891 tok/s | eta 4m36s
+2026-12-01T18:38:58Z INFO    step     50/300 ( 16.7%) | loss 7.8851 | lr 1.95e-03 | gnorm 0.41 | 1,887 tok/s | eta 4m31s
+2026-12-01T18:38:58Z INFO    checkpoint saved at step 50 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:38:59Z INFO    eval step     50/300 | val loss 7.8012 (best 7.8012) | 4,096 val tokens in 0.8s
+2026-12-01T18:39:05Z INFO    step     55/300 ( 18.3%) | loss 7.7036 | lr 1.94e-03 | gnorm 0.36 | 1,858 tok/s | eta 4m30s
+2026-12-01T18:39:10Z INFO    step     60/300 ( 20.0%) | loss 7.6646 | lr 1.92e-03 | gnorm 0.33 | 1,869 tok/s | eta 4m22s
+2026-12-01T18:39:15Z INFO    step     65/300 ( 21.7%) | loss 7.7188 | lr 1.89e-03 | gnorm 0.27 | 1,932 tok/s | eta 4m09s
+2026-12-01T18:39:18Z INFO    checkpoint saved at step 68 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:39:21Z INFO    step     70/300 ( 23.3%) | loss 7.6797 | lr 1.87e-03 | gnorm 0.32 | 1,920 tok/s | eta 4m05s
+2026-12-01T18:39:26Z INFO    step     75/300 ( 25.0%) | loss 7.7351 | lr 1.84e-03 | gnorm 0.37 | 1,923 tok/s | eta 3m59s
+2026-12-01T18:39:31Z INFO    step     80/300 ( 26.7%) | loss 7.6466 | lr 1.81e-03 | gnorm 0.40 | 1,929 tok/s | eta 3m53s
+2026-12-01T18:39:37Z INFO    step     85/300 ( 28.3%) | loss 7.6283 | lr 1.78e-03 | gnorm 0.31 | 1,932 tok/s | eta 3m47s
+2026-12-01T18:39:39Z INFO    checkpoint saved at step 87 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:39:42Z INFO    step     90/300 ( 30.0%) | loss 7.5010 | lr 1.74e-03 | gnorm 0.37 | 1,930 tok/s | eta 3m42s
+2026-12-01T18:39:48Z INFO    step     95/300 ( 31.7%) | loss 7.5615 | lr 1.71e-03 | gnorm 0.55 | 1,931 tok/s | eta 3m37s
+2026-12-01T18:39:53Z INFO    step    100/300 ( 33.3%) | loss 7.6119 | lr 1.67e-03 | gnorm 0.32 | 1,932 tok/s | eta 3m31s
+2026-12-01T18:39:53Z INFO    checkpoint saved at step 100 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:39:54Z INFO    eval step    100/300 | val loss 7.5592 (best 7.5592) | 4,096 val tokens in 0.9s
+2026-12-01T18:39:59Z INFO    step    105/300 ( 35.0%) | loss 7.5056 | lr 1.63e-03 | gnorm 0.67 | 1,908 tok/s | eta 3m29s
+2026-12-01T18:40:05Z INFO    step    110/300 ( 36.7%) | loss 7.5661 | lr 1.59e-03 | gnorm 0.36 | 1,898 tok/s | eta 3m24s
+2026-12-01T18:40:10Z INFO    step    115/300 ( 38.3%) | loss 7.4835 | lr 1.54e-03 | gnorm 0.37 | 1,914 tok/s | eta 3m17s
+2026-12-01T18:40:13Z INFO    checkpoint saved at step 118 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:40:16Z INFO    step    120/300 ( 40.0%) | loss 7.6151 | lr 1.50e-03 | gnorm 0.71 | 1,910 tok/s | eta 3m12s
+2026-12-01T18:40:21Z INFO    step    125/300 ( 41.7%) | loss 7.5016 | lr 1.45e-03 | gnorm 0.48 | 1,904 tok/s | eta 3m08s
+2026-12-01T18:40:26Z INFO    step    130/300 ( 43.3%) | loss 7.4328 | lr 1.41e-03 | gnorm 0.48 | 1,924 tok/s | eta 3m00s
+2026-12-01T18:40:32Z INFO    step    135/300 ( 45.0%) | loss 7.2882 | lr 1.36e-03 | gnorm 0.46 | 1,915 tok/s | eta 2m56s
+2026-12-01T18:40:34Z INFO    checkpoint saved at step 137 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:40:38Z INFO    step    140/300 ( 46.7%) | loss 7.4051 | lr 1.31e-03 | gnorm 0.42 | 1,868 tok/s | eta 2m55s
+2026-12-01T18:40:44Z INFO    step    145/300 ( 48.3%) | loss 7.3380 | lr 1.26e-03 | gnorm 0.32 | 1,841 tok/s | eta 2m52s
+2026-12-01T18:40:49Z INFO    step    150/300 ( 50.0%) | loss 7.3899 | lr 1.21e-03 | gnorm 0.38 | 1,806 tok/s | eta 2m50s
+2026-12-01T18:40:49Z INFO    checkpoint saved at step 150 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:40:50Z INFO    eval step    150/300 | val loss 7.4071 (best 7.4071) | 4,096 val tokens in 0.9s
+2026-12-01T18:40:56Z INFO    step    155/300 ( 51.7%) | loss 7.3104 | lr 1.16e-03 | gnorm 0.41 | 1,769 tok/s | eta 2m47s
+2026-12-01T18:41:02Z INFO    step    160/300 ( 53.3%) | loss 7.4754 | lr 1.11e-03 | gnorm 0.47 | 1,769 tok/s | eta 2m42s
+2026-12-01T18:41:08Z INFO    step    165/300 ( 55.0%) | loss 7.2947 | lr 1.06e-03 | gnorm 0.49 | 1,770 tok/s | eta 2m36s
+2026-12-01T18:41:10Z INFO    checkpoint saved at step 167 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:41:14Z INFO    step    170/300 ( 56.7%) | loss 7.3874 | lr 1.01e-03 | gnorm 0.46 | 1,765 tok/s | eta 2m30s
+2026-12-01T18:41:19Z INFO    step    175/300 ( 58.3%) | loss 7.3907 | lr 9.59e-04 | gnorm 0.42 | 1,797 tok/s | eta 2m22s
+2026-12-01T18:41:24Z INFO    step    180/300 ( 60.0%) | loss 7.3485 | lr 9.10e-04 | gnorm 0.57 | 1,851 tok/s | eta 2m12s
+2026-12-01T18:41:30Z INFO    step    185/300 ( 61.7%) | loss 7.2289 | lr 8.61e-04 | gnorm 0.43 | 1,913 tok/s | eta 2m03s
+2026-12-01T18:41:31Z INFO    checkpoint saved at step 186 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:41:35Z INFO    step    190/300 ( 63.3%) | loss 7.0669 | lr 8.12e-04 | gnorm 0.42 | 1,953 tok/s | eta 1m55s
+2026-12-01T18:41:40Z INFO    step    195/300 ( 65.0%) | loss 7.3572 | lr 7.65e-04 | gnorm 0.76 | 1,974 tok/s | eta 1m48s
+2026-12-01T18:41:45Z INFO    step    200/300 ( 66.7%) | loss 7.1396 | lr 7.19e-04 | gnorm 0.41 | 1,974 tok/s | eta 1m43s
+2026-12-01T18:41:46Z INFO    checkpoint saved at step 200 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:41:46Z INFO    eval step    200/300 | val loss 7.2882 (best 7.2882) | 4,096 val tokens in 0.8s
+2026-12-01T18:41:52Z INFO    step    205/300 ( 68.3%) | loss 7.3809 | lr 6.74e-04 | gnorm 0.96 | 1,942 tok/s | eta 1m40s
+2026-12-01T18:41:57Z INFO    step    210/300 ( 70.0%) | loss 7.5954 | lr 6.30e-04 | gnorm 0.79 | 1,941 tok/s | eta 1m34s
+2026-12-01T18:42:02Z INFO    step    215/300 ( 71.7%) | loss 7.3458 | lr 5.87e-04 | gnorm 0.58 | 1,946 tok/s | eta 1m29s
+2026-12-01T18:42:07Z INFO    checkpoint saved at step 219 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:42:08Z INFO    step    220/300 ( 73.3%) | loss 7.4099 | lr 5.47e-04 | gnorm 0.79 | 1,936 tok/s | eta 1m24s
+2026-12-01T18:42:13Z INFO    step    225/300 ( 75.0%) | loss 7.2713 | lr 5.08e-04 | gnorm 0.59 | 1,934 tok/s | eta 1m19s
+2026-12-01T18:42:19Z INFO    step    230/300 ( 76.7%) | loss 7.2594 | lr 4.71e-04 | gnorm 0.46 | 1,941 tok/s | eta 1m13s
+2026-12-01T18:42:24Z INFO    step    235/300 ( 78.3%) | loss 7.2008 | lr 4.36e-04 | gnorm 0.44 | 1,941 tok/s | eta 1m08s
+2026-12-01T18:42:27Z INFO    checkpoint saved at step 238 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:42:29Z INFO    step    240/300 ( 80.0%) | loss 7.0534 | lr 4.03e-04 | gnorm 0.50 | 1,940 tok/s | eta 1m03s
+2026-12-01T18:42:35Z INFO    step    245/300 ( 81.7%) | loss 7.1132 | lr 3.72e-04 | gnorm 0.55 | 1,949 tok/s | eta 57s
+2026-12-01T18:42:40Z INFO    step    250/300 ( 83.3%) | loss 7.1314 | lr 3.43e-04 | gnorm 0.54 | 1,956 tok/s | eta 52s
+2026-12-01T18:42:40Z INFO    checkpoint saved at step 250 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:42:41Z INFO    eval step    250/300 | val loss 7.2179 (best 7.2179) | 4,096 val tokens in 0.9s
+2026-12-01T18:42:46Z INFO    step    255/300 ( 85.0%) | loss 7.1540 | lr 3.17e-04 | gnorm 0.42 | 1,935 tok/s | eta 47s
+2026-12-01T18:42:51Z INFO    step    260/300 ( 86.7%) | loss 7.0345 | lr 2.94e-04 | gnorm 0.60 | 1,933 tok/s | eta 42s
+2026-12-01T18:42:57Z INFO    step    265/300 ( 88.3%) | loss 6.9684 | lr 2.72e-04 | gnorm 0.50 | 1,952 tok/s | eta 36s
+2026-12-01T18:43:01Z INFO    checkpoint saved at step 269 (periodic, 38.0 MB, 0.2s)
+2026-12-01T18:43:02Z INFO    step    270/300 ( 90.0%) | loss 7.2433 | lr 2.54e-04 | gnorm 0.61 | 1,947 tok/s | eta 31s
+2026-12-01T18:43:07Z INFO    step    275/300 ( 91.7%) | loss 7.0133 | lr 2.38e-04 | gnorm 0.58 | 1,945 tok/s | eta 26s
+2026-12-01T18:43:13Z INFO    step    280/300 ( 93.3%) | loss 6.9587 | lr 2.25e-04 | gnorm 0.54 | 1,965 tok/s | eta 20s
+2026-12-01T18:43:21Z INFO    step    285/300 ( 95.0%) | loss 7.1336 | lr 2.14e-04 | gnorm 0.60 | 1,676 tok/s | eta 18s
+2026-12-01T18:43:22Z INFO    checkpoint saved at step 285 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:43:32Z INFO    step    290/300 ( 96.7%) | loss 7.0996 | lr 2.07e-04 | gnorm 0.52 | 1,375 tok/s | eta 14s
+2026-12-01T18:43:43Z INFO    step    295/300 ( 98.3%) | loss 7.3181 | lr 2.02e-04 | gnorm 0.50 | 1,173 tok/s | eta 8s
+2026-12-01T18:43:43Z INFO    checkpoint saved at step 295 (periodic, 38.0 MB, 0.3s)
+2026-12-01T18:43:54Z INFO    step    300/300 (100.0%) | loss 7.1594 | lr 2.00e-04 | gnorm 0.71 | 1,004 tok/s | eta 0s
+2026-12-01T18:43:54Z INFO    checkpoint saved at step 300 (end of training, 38.0 MB, 0.3s)
+2026-12-01T18:43:56Z INFO    eval step    300/300 | val loss 7.1891 (best 7.1891) | 4,096 val tokens in 1.3s
+2026-12-01T18:45:03Z INFO    FINAL EVAL (whole split) step    300/300 | val loss 7.2246 | 302,208 val tokens in 67.3s
+2026-12-01T18:45:15Z INFO    HellaSwag accuracy 0.2700 (27/100)
+2026-12-01T18:45:16Z INFO    RUN COMPLETE: val loss 7.2246 | 614,400 tokens in 5m40s of training (1,803 tok/s)

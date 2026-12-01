@@ -1,0 +1,16 @@
+# samples from r2-rmsnorm at step 300 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is yous was is the be well, and the�.
+The new that was the� and a not be can it's the world.
+
+It
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that are the a� is the important to the be to the� in the-<|endoftext|> For the the�� is a all all is a this the way and
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the other people that some can a water.
+The�.
+ This
+The� is and an have and the the single is that have for the have

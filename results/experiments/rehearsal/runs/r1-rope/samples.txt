@@ -1,0 +1,12 @@
+# samples from r1-rope at step 300 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is you is was is the part of a the more is the a number. This was the way to a number to be use's the world.
+The other
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that are more is been their time by the government at the own is in the-<|endoftext|> For the United system of the state of the work to this more way of
+
+--- prompt: 'Once upon a time,'
+Once upon a time, and or people that some in the water. As the� to the it
+The more is this of the and the the single is that have for the United

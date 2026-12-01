@@ -1,0 +1,45 @@
+2026-12-01T18:20:09Z INFO    ##############################################################################
+2026-12-01T18:20:09Z INFO    experiment 'rehearsal' | stage=all | code 63f6be6067d8 | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-01T18:20:20Z INFO    building dataset 'fineweb-edu-rehearsal': target 3,000,000 train + 300,000 val tokens from 14 source file(s), 7 worker(s)
+2026-12-01T18:20:44Z INFO      sample/10BT/000_00000.parquet: 3,140 docs -> 3,003,693 train tokens in 19s (0.2M tok/s) | total 3,003,693 / 3,000,000
+2026-12-01T18:20:46Z INFO    HellaSwag: tokenised 10042 validation examples
+2026-12-01T18:20:46Z INFO    dataset complete: 3,003,693 train / 302,304 val tokens in 5 shards
+2026-12-01T18:20:47Z INFO    mirroring dataset file 1/6: val_000_0000.npy (590.6 KB)
+2026-12-01T18:20:49Z INFO    mirroring dataset file 2/6: train_000_0000.npy (1.9 MB)
+2026-12-01T18:20:52Z INFO    mirroring dataset file 3/6: train_000_0001.npy (1.9 MB)
+2026-12-01T18:20:54Z INFO    mirroring dataset file 4/6: train_000_0002.npy (1.9 MB)
+2026-12-01T18:20:57Z INFO    mirroring dataset file 5/6: train_000_0003.npy (7.3 KB)
+2026-12-01T18:20:59Z INFO    mirroring dataset file 6/6: hellaswag_val.json (9.7 MB)
+2026-12-01T18:21:04Z INFO    dataset mirrored to GCS mirror gs://mgpt-mcr2235/mgpt/data/fineweb-edu-rehearsal
+2026-12-01T18:21:24Z INFO    preflight: dry run of 'r0-baseline' ...
+2026-12-01T18:21:54Z INFO    preflight: dry run of 'r1-rope' ...
+2026-12-01T18:22:12Z INFO    preflight: dry run of 'r2-rmsnorm' ...
+2026-12-01T18:22:26Z INFO    preflight: dry run of 'r3-swiglu' ...
+2026-12-01T18:22:41Z INFO    preflight: dry run of 'r4-mla' ...
+2026-12-01T18:22:56Z INFO    ------------------------------------------------------------------------------
+2026-12-01T18:22:56Z INFO    PREFLIGHT
+2026-12-01T18:22:56Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 63f6be6067d8
+2026-12-01T18:22:56Z WARNING   [WARN] GPU                          no CUDA GPU; running on CPU (fine for smoke tests and rehearsals only)
+2026-12-01T18:22:56Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-01T18:22:56Z INFO      [PASS] dataset                      3,003,693 train / 302,304 val tokens, fingerprint 743263f2105b1664, all checksums verified
+2026-12-01T18:22:56Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-01T18:22:56Z INFO      [PASS] disk space                   47.0 GB free, about 2.3 GB needed (largest checkpoint ~38.1 MB)
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r0-baseline         3,324,736 params, 1,093 tok/s, micro-batch 8, compiled=False -> 9m21s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r1-rope             3,316,544 params, 1,890 tok/s, micro-batch 8, compiled=False -> 5m24s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r2-rmsnorm          3,316,224 params, 2,044 tok/s, micro-batch 8, compiled=False -> 5m00s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r3-swiglu           3,316,136 params, 2,021 tok/s, micro-batch 8, compiled=False -> 5m04s of training
+2026-12-01T18:22:56Z INFO      [PASS] dry run: r4-mla              3,327,208 params, 1,822 tok/s, micro-batch 8, compiled=False -> 5m37s of training
+2026-12-01T18:22:56Z INFO      [PASS] cost projection              remaining runs: ~32m55s x $0.30/h = $0.16; already spent $0.06; projected total $0.22 of the $3.00 cap
+2026-12-01T18:22:56Z INFO    PREFLIGHT RESULT: PASSED (12 checks, 1 warnings, 0 failures)
+2026-12-01T18:22:56Z INFO    ------------------------------------------------------------------------------
+2026-12-01T18:23:01Z INFO    >>> run 'r0-baseline' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:29:58Z INFO    <<< run 'r0-baseline' done: val loss 7.2597
+2026-12-01T18:30:01Z INFO    >>> run 'r1-rope' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:37:50Z INFO    <<< run 'r1-rope' done: val loss 7.1211
+2026-12-01T18:37:53Z INFO    >>> run 'r2-rmsnorm' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:45:22Z INFO    <<< run 'r2-rmsnorm' done: val loss 7.2246
+2026-12-01T18:45:25Z INFO    >>> run 'r3-swiglu' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:52:08Z INFO    <<< run 'r3-swiglu' done: val loss 7.1443
+2026-12-01T18:52:10Z INFO    >>> run 'r4-mla' (attempt 1, 0 failure(s) so far)
+2026-12-01T18:59:37Z INFO    <<< run 'r4-mla' done: val loss 7.1711
+2026-12-01T18:59:39Z INFO    report written to /opt/mgpt/work/experiments/rehearsal/summary.md (5 finished run(s))

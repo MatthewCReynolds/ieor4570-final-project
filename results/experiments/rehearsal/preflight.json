@@ -1,0 +1,167 @@
+{
+  "benchmarks": {
+    "r0-baseline": {
+      "amp": false,
+      "compiled": false,
+      "device": "cpu",
+      "gpu": null,
+      "gpu_mem_total_bytes": null,
+      "max_steps": 300,
+      "measured_utc": "2026-12-01T18:21:52Z",
+      "micro_batch_size": 8,
+      "n_params": 3324736,
+      "peak_gpu_mem_bytes": null,
+      "projected_train_hours": 0.1561095433518513,
+      "run": "r0-baseline",
+      "setup_s": 0.9,
+      "tok_per_s": 1093.2,
+      "tokens_per_run": 614400
+    },
+    "r1-rope": {
+      "amp": false,
+      "compiled": false,
+      "device": "cpu",
+      "gpu": null,
+      "gpu_mem_total_bytes": null,
+      "max_steps": 300,
+      "measured_utc": "2026-12-01T18:22:11Z",
+      "micro_batch_size": 8,
+      "n_params": 3316544,
+      "peak_gpu_mem_bytes": null,
+      "projected_train_hours": 0.09027486885184999,
+      "run": "r1-rope",
+      "setup_s": 0.9,
+      "tok_per_s": 1890.5,
+      "tokens_per_run": 614400
+    },
+    "r2-rmsnorm": {
+      "amp": false,
+      "compiled": false,
+      "device": "cpu",
+      "gpu": null,
+      "gpu_mem_total_bytes": null,
+      "max_steps": 300,
+      "measured_utc": "2026-12-01T18:22:25Z",
+      "micro_batch_size": 8,
+      "n_params": 3316224,
+      "peak_gpu_mem_bytes": null,
+      "projected_train_hours": 0.08349564066666441,
+      "run": "r2-rmsnorm",
+      "setup_s": 0.5,
+      "tok_per_s": 2044.0,
+      "tokens_per_run": 614400
+    },
+    "r3-swiglu": {
+      "amp": false,
+      "compiled": false,
+      "device": "cpu",
+      "gpu": null,
+      "gpu_mem_total_bytes": null,
+      "max_steps": 300,
+      "measured_utc": "2026-12-01T18:22:40Z",
+      "micro_batch_size": 8,
+      "n_params": 3316136,
+      "peak_gpu_mem_bytes": null,
+      "projected_train_hours": 0.08445233031481318,
+      "run": "r3-swiglu",
+      "setup_s": 0.5,
+      "tok_per_s": 2020.9,
+      "tokens_per_run": 614400
+    },
+    "r4-mla": {
+      "amp": false,
+      "compiled": false,
+      "device": "cpu",
+      "gpu": null,
+      "gpu_mem_total_bytes": null,
+      "max_steps": 300,
+      "measured_utc": "2026-12-01T18:22:54Z",
+      "micro_batch_size": 8,
+      "n_params": 3327208,
+      "peak_gpu_mem_bytes": null,
+      "projected_train_hours": 0.09369714587037,
+      "run": "r4-mla",
+      "setup_s": 0.5,
+      "tok_per_s": 1821.5,
+      "tokens_per_run": 614400
+    }
+  },
+  "cache_key": "a43299ebd355e12e",
+  "checks": [
+    {
+      "detail": "python 3.12.14, torch 2.14.1+cu126, code 63f6be6067d8",
+      "fix": "",
+      "name": "python / torch",
+      "status": "PASS"
+    },
+    {
+      "detail": "no CUDA GPU; running on CPU (fine for smoke tests and rehearsals only)",
+      "fix": "",
+      "name": "GPU",
+      "status": "WARN"
+    },
+    {
+      "detail": "GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK",
+      "fix": "",
+      "name": "mirror",
+      "status": "PASS"
+    },
+    {
+      "detail": "3,003,693 train / 302,304 val tokens, fingerprint 743263f2105b1664, all checksums verified",
+      "fix": "",
+      "name": "dataset",
+      "status": "PASS"
+    },
+    {
+      "detail": "tokenised validation set present",
+      "fix": "",
+      "name": "HellaSwag",
+      "status": "PASS"
+    },
+    {
+      "detail": "47.0 GB free, about 2.3 GB needed (largest checkpoint ~38.1 MB)",
+      "fix": "",
+      "name": "disk space",
+      "status": "PASS"
+    },
+    {
+      "detail": "3,324,736 params, 1,093 tok/s, micro-batch 8, compiled=False -> 9m21s of training",
+      "fix": "",
+      "name": "dry run: r0-baseline",
+      "status": "PASS"
+    },
+    {
+      "detail": "3,316,544 params, 1,890 tok/s, micro-batch 8, compiled=False -> 5m24s of training",
+      "fix": "",
+      "name": "dry run: r1-rope",
+      "status": "PASS"
+    },
+    {
+      "detail": "3,316,224 params, 2,044 tok/s, micro-batch 8, compiled=False -> 5m00s of training",
+      "fix": "",
+      "name": "dry run: r2-rmsnorm",
+      "status": "PASS"
+    },
+    {
+      "detail": "3,316,136 params, 2,021 tok/s, micro-batch 8, compiled=False -> 5m04s of training",
+      "fix": "",
+      "name": "dry run: r3-swiglu",
+      "status": "PASS"
+    },
+    {
+      "detail": "3,327,208 params, 1,822 tok/s, micro-batch 8, compiled=False -> 5m37s of training",
+      "fix": "",
+      "name": "dry run: r4-mla",
+      "status": "PASS"
+    },
+    {
+      "detail": "remaining runs: ~32m55s x $0.30/h = $0.16; already spent $0.06; projected total $0.22 of the $3.00 cap",
+      "fix": "",
+      "name": "cost projection",
+      "status": "PASS"
+    }
+  ],
+  "code_version": "63f6be6067d8",
+  "passed": true,
+  "utc": "2026-12-01T18:22:56Z"
+}

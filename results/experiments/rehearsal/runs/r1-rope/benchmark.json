@@ -1,0 +1,17 @@
+{
+  "amp": false,
+  "compiled": false,
+  "device": "cpu",
+  "gpu": null,
+  "gpu_mem_total_bytes": null,
+  "max_steps": 300,
+  "measured_utc": "2026-12-01T18:22:11Z",
+  "micro_batch_size": 8,
+  "n_params": 3316544,
+  "peak_gpu_mem_bytes": null,
+  "projected_train_hours": 0.09027486885184999,
+  "run": "r1-rope",
+  "setup_s": 0.9,
+  "tok_per_s": 1890.5,
+  "tokens_per_run": 614400
+}

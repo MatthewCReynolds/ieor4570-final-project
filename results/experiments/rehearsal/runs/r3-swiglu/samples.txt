@@ -1,0 +1,12 @@
+# samples from r3-swiglu at step 300 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is you is was the the the world, and a the the a number. This was the their its a not be can be two, and have the the the
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that are the a been their time by the the his the the the the the the same out the the the high is a all all their a this the way of
+
+--- prompt: 'Once upon a time,'
+Once upon a time, and or they that as and a water.
+The� to the it
+TheThe is and an own and the the a be be have for the United

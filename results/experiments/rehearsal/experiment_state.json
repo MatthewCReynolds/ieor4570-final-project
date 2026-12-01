@@ -1,0 +1,94 @@
+{
+  "billed_seconds": 2921.5,
+  "billed_usd": 0.24345499999999998,
+  "billing": {
+    "base": 0.0,
+    "base_usd": 0.0,
+    "boot_id": "bd795ef7-1e69-43a3-b034-e1ae51c9e4ed",
+    "offset": 0.0,
+    "rate": 0.3
+  },
+  "code_version": "63f6be6067d8",
+  "crashes": 0,
+  "created_utc": "2026-12-01T18:20:16Z",
+  "dirty": false,
+  "est_cost_usd": 0.24,
+  "experiment": "rehearsal",
+  "finished_utc": "2026-12-01T18:59:37Z",
+  "host": "mgpt-gpu-rehearsal",
+  "max_usd": 3.0,
+  "outcome": "complete",
+  "phase": "finished",
+  "preflight": {
+    "passed": true,
+    "remaining_hours": {
+      "r0-baseline": 0.1561095433518513,
+      "r1-rope": 0.09027486885184999,
+      "r2-rmsnorm": 0.08349564066666441,
+      "r3-swiglu": 0.08445233031481318,
+      "r4-mla": 0.09369714587037
+    },
+    "utc": "2026-12-01T18:22:56Z"
+  },
+  "progress_marker": 1500,
+  "runs": {
+    "r0-baseline": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-01T18:29:51Z",
+      "hellaswag": 0.26,
+      "last_exit": 0,
+      "started_utc": "2026-12-01T18:22:59Z",
+      "status": "done",
+      "val_loss": 7.259742869506797
+    },
+    "r1-rope": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-01T18:37:44Z",
+      "hellaswag": 0.28,
+      "last_exit": 0,
+      "started_utc": "2026-12-01T18:29:59Z",
+      "status": "done",
+      "val_loss": 7.121149413719969
+    },
+    "r2-rmsnorm": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-01T18:45:16Z",
+      "hellaswag": 0.27,
+      "last_exit": 0,
+      "started_utc": "2026-12-01T18:37:51Z",
+      "status": "done",
+      "val_loss": 7.224560600072334
+    },
+    "r3-swiglu": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-01T18:52:00Z",
+      "hellaswag": 0.27,
+      "last_exit": 0,
+      "started_utc": "2026-12-01T18:45:23Z",
+      "status": "done",
+      "val_loss": 7.144288453647818
+    },
+    "r4-mla": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-01T18:59:31Z",
+      "hellaswag": 0.27,
+      "last_exit": 0,
+      "started_utc": "2026-12-01T18:52:09Z",
+      "status": "done",
+      "val_loss": 7.171068337750303
+    }
+  },
+  "sessions": 1,
+  "updated_utc": "2026-12-01T18:59:39Z",
+  "usd_per_hour": 0.3
+}
