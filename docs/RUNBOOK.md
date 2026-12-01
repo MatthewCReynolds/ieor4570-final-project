@@ -30,7 +30,7 @@ the cheapest possible point:
 | Stage | Command | Machine | Finds | Time | Cost |
 |---|---|---|---|---|---|
 | 1. Rehearsal | `cloud/launch.sh rehearsal` | 8-vCPU, no GPU | anything wrong with your project, bucket, permissions, startup, resume, shutdown | ~50 min | ~$0.25 |
-| 2. Data | `cloud/launch.sh data` | 8-vCPU, no GPU | (builds the real 3-billion-token dataset into the bucket) | ~1 h | ~$0.30 |
+| 2. Data | `cloud/launch.sh data` | 8-vCPU, no GPU | (builds the real 3-billion-token dataset into the bucket) | ~15 min | ~$0.06 |
 | 3. GPU check | `cloud/launch.sh gpu-check` | the GPU VM | GPU, driver, memory; dry-runs every rung; prints time and cost | ~20 min | ~$1 |
 | 4. Full | `cloud/launch.sh full` | the GPU VM | (the real experiment) | ~15-20 h | see step 9 |
 
@@ -43,12 +43,13 @@ tested against a stand-in for `gcloud`.
 
 **Real Google Cloud, so far (2026-12-01):**
 
-- **Proven on project `mgpt-mcr2235`:** setup and the rehearsal (stage 1). The rehearsal ran end to end on
+- **Proven on project `mgpt-mcr2235`:** setup, the rehearsal (stage 1) and the data stage (stage 2: the
+  full 3.0B-token dataset is in the bucket, built in 12 minutes for about $0.06). The rehearsal ran end to end on
   the real cloud: VM creation, package installation through the NAT gateway, the dataset download, five toy
   runs mirrored to the bucket, and a clean self-shutdown. It took 49 minutes and cost about $0.24.
 - **Took two fixes first:** the organisation's ban on public IPs, and a maintenance-policy rule for e2
   machines.
-- **Not yet proven on the real cloud:** a restart after preemption, the data stage, and anything on a GPU.
+- **Not yet proven on the real cloud:** a restart after preemption, and anything on a GPU.
 
 ---
 
@@ -262,7 +263,7 @@ then launch it again. Simply re-launching a finished rehearsal does nothing, by 
 
 **If the rehearsal does not get this far**, see Troubleshooting. Do not go on to the GPU until it does.
 
-## Step 8. Build the dataset (about an hour, about $0.30)
+## Step 8. Build the dataset (about 15 minutes, about $0.06)
 
 ```bash
 cloud/launch.sh data
@@ -275,7 +276,9 @@ into about 6 GB of checksummed shards, tokenises HellaSwag, and stores it all in
 **You should see** the watcher end with `Reason: stage 'data' finished successfully`.
 
 You can skip this step: the GPU VM builds the dataset itself if the bucket does not have it. Doing it here
-just means that hour is billed at 30 cents instead of several dollars.
+just means those minutes are billed at CPU prices instead of GPU prices. (First real run, 2026-12-01:
+~2 minutes per source file at ~6.5M tokens/s with 7 workers, 12 minutes of machine time in all. That was
+too fast to do the preemption drill during it.)
 
 ## Step 9. GPU check (20 minutes, about $1). Needs the quota from step 4.
 

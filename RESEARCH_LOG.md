@@ -94,6 +94,21 @@ locally it is tested down to kill -9.
 steps on a 3M-parameter model. Every table column, plot, sample file and the "tokens to match" analysis was
 produced, which is what this stage checks.
 
+**Data stage passed (code `5f6071f`), 19:11–19:22 UTC, 12m26s of machine time, about $0.06.**
+
+- The full dataset `fineweb-edu-3b` is built: 3,000,000,953 training tokens and 10,000,241 validation tokens.
+- It has 34 shards with SHA-256 checksums (6.05 GB), plus HellaSwag.
+- It used four complete source parquet files and a sliver of a fifth, at the pinned revision.
+- Tokenising ran at ~6.5M tok/s with 7 workers, about 2 min per ~750M-token file. Mirroring took 2 min.
+- The runbook's estimate of one hour was 5x too slow and is corrected.
+- It finished too fast for the planned preemption drill, so a restart on the real cloud is still unproven. We
+  chose not to pay for a separate test: spot preemptions on the GPU will exercise it, and a failed restart
+  leaves the VM off, which costs time but not money.
+
+**Repo hygiene.** Committing the rehearsal results put `results/` into the code bundle that `launch.sh` ships.
+`test_launch_full_creates_the_right_vm_and_ships_the_commit` caught it, and the launch refused to start. The
+fix is `.gitattributes` `results/ export-ignore`: results stay in git but are never shipped to the VM.
+
 **Minor, unexplained.** While checking a flaky test against the unmodified code via `git stash` / `stash pop`,
 git's index ended up empty: every file showed as staged-deleted and untracked. Working files and history
 were intact, and `git reset` (mixed) restored it. The cause is unknown, so stash is avoided in this repo.
