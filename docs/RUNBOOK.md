@@ -44,12 +44,14 @@ tested against a stand-in for `gcloud`.
 **Real Google Cloud, so far (2026-12-01):**
 
 - **Proven on project `mgpt-mcr2235`:** setup, the rehearsal (stage 1) and the data stage (stage 2: the
-  full 3.0B-token dataset is in the bucket, built in 12 minutes for about $0.06). The rehearsal ran end to end on
+  full 3.0B-token dataset is in the bucket, built in 12 minutes for about $0.06), and the GPU check (stage 3:
+  spot A100 with quota, driver, torch.compile, and every rung's dry run all passed, in 29 minutes for about
+  $0.67, of which about 15 minutes was installing CUDA packages). The rehearsal ran end to end on
   the real cloud: VM creation, package installation through the NAT gateway, the dataset download, five toy
   runs mirrored to the bucket, and a clean self-shutdown. It took 49 minutes and cost about $0.24.
 - **Took two fixes first:** the organisation's ban on public IPs, and a maintenance-policy rule for e2
   machines.
-- **Not yet proven on the real cloud:** a restart after preemption, and anything on a GPU.
+- **Not yet proven on the real cloud:** a restart after preemption, and a full training run.
 
 ---
 

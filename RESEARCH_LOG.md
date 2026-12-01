@@ -109,6 +109,29 @@ produced, which is what this stage checks.
 `test_launch_full_creates_the_right_vm_and_ships_the_commit` caught it, and the launch refused to start. The
 fix is `.gitattributes` `results/ export-ignore`: results stay in git but are never shipped to the VM.
 
+**GPU check passed (code `75a493b`), spot `a2-highgpu-1g`, 19:35–19:58 UTC, 28m48s, about $0.67.**
+
+- **Spot quota works.** The console's "0/0 quota" warning was indeed irrelevant.
+- **Install, ~15 min.** The CUDA wheels came through the NAT at roughly one large library per 1–2 min. This
+  repeats only when the code changes; a restart after preemption reuses the venv on disk.
+- **The rest passed with 13 PASS, 0 WARN, 0 FAIL:**
+  - the dataset downloaded and all checksums verified;
+  - A100-SXM4-40GB, CUDA 12.6 runtime, bf16;
+  - `compiled=True` and micro-batch 32 on every rung, with peak memory 21.6–23.3 GB of 39.5.
+
+Measured throughput, 2B tokens per rung:
+
+| rung | tok/s | training time |
+|---|---:|---:|
+| r0-baseline | 176.5k | 3h08m |
+| r1-rope | 164.6k | 3h22m |
+| r2-rmsnorm | 167.2k | 3h19m |
+| r3-swiglu | 163.4k | 3h23m |
+| r4-mla | 136.7k | 4h03m |
+
+The projection with evals is 18h41m and $41.32 for the five rungs, about $42 in total. That is well under
+the $85 cap.
+
 **Minor, unexplained.** While checking a flaky test against the unmodified code via `git stash` / `stash pop`,
 git's index ended up empty: every file showed as staged-deleted and untracked. Working files and history
 were intact, and `git reset` (mixed) restored it. The cause is unknown, so stash is avoided in this repo.
@@ -118,7 +141,19 @@ has a 10-second timing bound, failed once under full-suite load and passed alone
 
 ### Findings
 
-None yet. Nothing has trained on a GPU.
+No trained results yet. The first real measurement is speed, from the GPU dry runs (one A100, bf16,
+torch.compile, about 20 steps each, so roughly ±2%):
+
+- **RoPE costs about 7% throughput** against learned positions (164.6k vs 176.5k tok/s). The rotation is
+  applied to q and k in every layer; learned positions are one embedding add.
+- **RMSNorm and SwiGLU are speed-neutral** within noise (+1.5%, -2%).
+- **MLA is about 16% slower than the rung before it** (136.7k vs 163.4k tok/s). It adds 4.5 extra hours of A100
+  time over the ladder. Its point is a 1.8x smaller KV cache at inference (144 vs 256 floats per token per
+  layer here), which training speed does not reward.
+  - So the report must compare MLA at equal *time* as well as equal tokens. The "loss @ equal time" column
+    exists for this.
+  - Part of the slowdown may be our implementation (separate latent projections, decoupled RoPE) rather than
+    the method.
 
 ---
 

@@ -64,8 +64,8 @@ uv run ruff check .
   this folder; `cloud/launch.sh` refuses to ship anything if the repo root is not this folder.
 - The Google Cloud side is run by the user, by hand, following `docs/RUNBOOK.md`. Do not create, start or
   delete cloud resources. A real rehearsal passed on 2026-12-01 (after two fixes the fake gcloud could not
-  have predicted), and the data stage passed the same day. Preemption restarts and everything on a GPU are
-  still unproven on the real cloud. Keep the runbook's "what has been verified" paragraph honest as each one passes or fails.
+  have predicted); the data stage and the GPU check passed the same day. Preemption restarts and a full
+  training run are still unproven on the real cloud. Keep the runbook's "what has been verified" paragraph honest as each one passes or fails.
 - `cloud/launch.sh` ships the last **commit**, not the working tree.
 - Keep `RESEARCH_LOG.md` current as work lands: two tracks (method/tooling vs findings about the models),
   negative results included.
