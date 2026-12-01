@@ -58,6 +58,13 @@ load_config() {
   EXPERIMENT="${EXPERIMENT:-configs/ladder.yaml}"
   CPU_MACHINE_TYPE="${CPU_MACHINE_TYPE:-e2-standard-8}"
   CPU_USD_PER_HOUR="${CPU_USD_PER_HOUR:-0.30}"
+  # The VMs get no public IP (many organisations, Columbia's included, forbid them by policy). They reach
+  # the internet (PyPI, Hugging Face) through a Cloud NAT gateway that cloud/setup.sh creates, and the
+  # bucket through Private Google Access.
+  NETWORK="${NETWORK:-default}"
+  SUBNET="${SUBNET:-$NETWORK}"
+  NAT_ROUTER="${NAT_ROUTER:-mgpt-router}"
+  NAT_NAME="${NAT_NAME:-mgpt-nat}"
 
   [ -n "${PROJECT_ID:-}" ] || die "PROJECT_ID is empty in $cfg"
   [ -n "${BUCKET:-}" ] || die "BUCKET is empty in $cfg"
@@ -92,6 +99,16 @@ load_config() {
 # gcloud with the project always pinned, so nothing depends on `gcloud config`.
 gc() {
   gcloud --project "$PROJECT_ID" "$@"
+}
+
+# Does the NAT gateway that gives our IP-less VMs internet access exist?
+nat_exists() {
+  gc compute routers nats describe "$NAT_NAME" --router "$NAT_ROUTER" --region "$REGION" --format='value(name)' >/dev/null 2>&1
+}
+
+# Is Private Google Access on for our subnet? Prints True / False, or nothing if the subnet cannot be read.
+private_google_access() {
+  gc compute networks subnets describe "$SUBNET" --region "$REGION" --format='value(privateIpGoogleAccess)' 2>/dev/null
 }
 
 require_gcloud_login() {

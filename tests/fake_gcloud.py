@@ -22,6 +22,11 @@ Failure injection (environment variables, read on every call):
     FAKE_START_ERROR=text         `compute instances start` fails with this message
     FAKE_START_NOOP=1             `start` succeeds but the VM is still TERMINATED afterwards
     FAKE_SSD_QUOTA=n              regional SSD_TOTAL_GB quota (default 500)
+    FAKE_NO_SUBNET=1              `compute networks subnets ...` reports the subnet as missing
+    FAKE_EXTERNAL_IP_POLICY=1     creating a VM WITH a public IP fails, as under constraints/compute.vmExternalIpAccess
+
+Network: routers, NAT gateways and Private Google Access are files in $FAKE_GCLOUD_ROOT/.network/
+(nothing exists until created).
 
 Every call is appended to $FAKE_GCLOUD_ROOT/.calls.log (one line, arguments separated by spaces).
 """
@@ -36,8 +41,10 @@ from pathlib import Path
 
 ROOT = Path(os.environ["FAKE_GCLOUD_ROOT"])
 INSTANCES = ROOT / ".instances"
+NETWORK = ROOT / ".network"
 BOOL_FLAGS = {"--quiet", "--recursive", "--no-standard-images", "--enabled", "--uniform-bucket-level-access",
-              "--no-restart-on-failure", "--long"}
+              "--no-restart-on-failure", "--long", "--no-address", "--enable-private-ip-google-access",
+              "--auto-allocate-nat-external-ips", "--nat-all-subnet-ip-ranges"}
 
 
 def to_path(url: str) -> Path:
@@ -163,6 +170,9 @@ def compute(pos: list[str], flags: dict) -> None:
                 fail("compute.instances.create", os.environ["FAKE_CREATE_ERROR"])
             if record.exists():
                 fail("compute.instances.create", f"The resource 'projects/p/zones/z/instances/{name}' already exists")
+            if os.environ.get("FAKE_EXTERNAL_IP_POLICY") and "--no-address" not in flags:
+                fail("compute.instances.create", "Could not fetch resource:\n - Constraint constraints/compute.vmExternalIpAccess "
+                     f"violated for project 1. Add instance projects/p/zones/z/instances/{name} to the constraint to use external IP with it.")
             startup = flags.get("--metadata-from-file", "")
             if startup.startswith("startup-script=") and not Path(startup.split("=", 1)[1]).is_file():
                 fail("compute.instances.create", f"Unable to read file [{startup.split('=', 1)[1]}]")
@@ -216,6 +226,47 @@ def compute(pos: list[str], flags: dict) -> None:
         quotas = [{"metric": m, "limit": quota, "usage": 0.0} for m in metrics]
         quotas.append({"metric": "SSD_TOTAL_GB", "limit": float(os.environ.get("FAKE_SSD_QUOTA", "500")), "usage": 0.0})
         print(json.dumps({"quotas": quotas}))
+    elif group == "routers":
+        NETWORK.mkdir(exist_ok=True)
+        if pos[1] == "nats":
+            action, name, kind = pos[2], pos[3], "nats"
+            record = NETWORK / f"nat-{flags.get('--router')}-{name}.json"
+        else:
+            action, name, kind = pos[1], pos[2], "routers"
+            record = NETWORK / f"router-{name}.json"
+        label = f"compute.routers.{'nats.' if kind == 'nats' else ''}{action}"
+        if action == "describe":
+            if not record.exists():
+                fail(label, f"Could not fetch resource:\n - The resource '{name}' was not found")
+            print(name)
+        elif action == "create":
+            if record.exists():
+                fail(label, f"The resource '{name}' already exists")
+            if kind == "nats" and not (NETWORK / f"router-{flags.get('--router')}.json").exists():
+                fail(label, f"The resource 'routers/{flags.get('--router')}' was not found")
+            record.write_text(json.dumps(flags))
+        elif action == "delete":
+            if not record.exists():
+                fail(label, f"The resource '{name}' was not found")
+            record.unlink()
+            if kind == "routers":  # deleting a router deletes its NAT gateways
+                for nat in NETWORK.glob(f"nat-{name}-*.json"):
+                    nat.unlink()
+        else:
+            fail("compute.routers", f"unsupported: {action}", 2)
+    elif group == "networks" and pos[1] == "subnets":
+        action, name = pos[2], pos[3]
+        if os.environ.get("FAKE_NO_SUBNET"):
+            fail(f"compute.networks.subnets.{action}", f"The resource 'subnetworks/{name}' was not found")
+        NETWORK.mkdir(exist_ok=True)
+        pga = NETWORK / f"pga-{name}-{flags.get('--region')}"
+        if action == "describe":
+            print("True" if pga.exists() else "False")
+        elif action == "update":
+            if flags.get("--enable-private-ip-google-access"):
+                pga.touch()
+        else:
+            fail("compute.networks.subnets", f"unsupported: {action}", 2)
     else:
         fail("compute", f"unsupported: {group}", 2)
 

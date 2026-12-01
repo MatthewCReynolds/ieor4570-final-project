@@ -119,8 +119,18 @@ Leave everything else for now. Then:
 cloud/setup.sh
 ```
 
-**You should see** three steps and `Setup complete.` It enables two APIs, creates the bucket and lets the
-VM's service account write to it. It is safe to run again.
+**You should see** five steps and `Setup complete.` It enables two APIs, creates the bucket, lets the
+VM's service account write to it, and builds the VMs' route to the internet (below). It is safe to run again.
+
+**Why steps 4 and 5 exist.** The VMs are created without a public IP address. Columbia's Google Cloud
+organisation forbids public IPs on VMs (`constraints/compute.vmExternalIpAccess`). The first real launch,
+on 2026-12-01, failed on exactly this. Nothing ever needs to connect *in* to our VMs. They only reach *out*:
+
+- to the bucket, through **Private Google Access** (step 4, free);
+- to PyPI and Hugging Face, through a **Cloud NAT gateway** `mgpt-nat` on router `mgpt-router` (step 5).
+  NAT costs about $0.045 per GB it carries (a few GB per VM for PyTorch and the dataset, so a dollar or two
+  in all) plus a fraction of a cent per VM-hour. The NAT's IP address may bill a few cents a day even when
+  no VM is running: remove the gateway at the end of the project (step 11).
 **If it says the project has no billing account**, go back to step 2.
 **If it says the bucket name is taken**, pick another `BUCKET` and run it again.
 
@@ -370,6 +380,7 @@ When you are sure you have what you need:
 
 ```bash
 cloud/teardown.sh                # deletes the VMs (asks first). The bucket is kept.
+cloud/teardown.sh --network      # also deletes the NAT gateway and router once no more launches are planned
 ```
 
 A stopped VM costs nothing for CPU or GPU, but its 150 GB disk costs about 50 cents a day. The bucket
@@ -431,6 +442,8 @@ VM left (if any), the end of the orchestrator log and the end of the VM's boot c
 | `launch.sh`: `Quota '...GPUS' exceeded` | no GPU quota yet | step 4. Nothing was created. |
 | `launch.sh`: `Quota 'SSD_TOTAL_GB' exceeded` | not enough disk quota for both VMs at once | delete the CPU VM first (`cloud/teardown.sh`; its work is in the bucket), or lower `BOOT_DISK_GB`. Nothing was created. |
 | `launch.sh`: `ZONE_RESOURCE_POOL_EXHAUSTED` or `does not have enough resources` | no capacity in that zone right now | try again later; or another `ZONE`; or `PROVISIONING="STANDARD"`. Nothing was created. |
+| `launch.sh`: `Constraint constraints/compute.vmExternalIpAccess violated` | code older than 2026-12-01 asked for a public IP | update the code; it now creates VMs without one. Run `cloud/setup.sh`, then launch again. Nothing was created. |
+| `launch.sh`: `the NAT gateway mgpt-nat ... does not exist` | `cloud/setup.sh` not run since the network steps were added (or `teardown.sh --network` was) | `cloud/setup.sh`, then launch again. Nothing was created. |
 | `launch.sh`: `you have uncommitted changes` | the VM would not get them | `git add -A && git commit -m "..."` |
 | `launch.sh`: `the local tests FAIL` | the code you are about to launch is broken | `uv run pytest -x`, fix, commit |
 | `launch.sh`: `VM ... is already RUNNING` | a previous launch is still going | `cloud/status.sh`; stop it first if you really want to relaunch |
@@ -439,7 +452,7 @@ VM left (if any), the end of the orchestrator log and the end of the VM's boot c
 | Note: `could not download .../code/....tar.gz` | VM cannot read the bucket | `cloud/setup.sh` again (grants access); then `cloud/launch.sh ...` again |
 | Note: `no working NVIDIA driver after 20 minutes` | the image has no usable driver | set `IMAGE_FAMILY` to a different Deep Learning VM family; `cloud/teardown.sh`; launch again (the image is only chosen when a VM is created) |
 | Note: `PyTorch cannot use the GPU` | driver older than 525 | same as above, pick a newer image |
-| Note: `uv sync failed` | network trouble installing packages | launch the same stage again |
+| Note: `uv sync failed` / `could not install uv` | network trouble installing packages, or the NAT gateway is missing | `cloud/doctor.sh` (checks the NAT); `cloud/setup.sh` if it fails; launch the same stage again |
 | Preflight `[FAIL] cost projection` | the plan costs more than `MAX_USD` | lower `train.max_tokens` (commit) or raise `MAX_USD` |
 | Preflight `[WARN] dry run ... compiled=False` | `torch.compile` unavailable on this image | results are still correct. To get the speed back, try another `IMAGE_FAMILY`; or accept the slower run |
 | Status: `run '...' failed for good: NonFiniteError` | training diverged (NaN) for that rung | read its `train.log`. The other rungs are unaffected. A fix (for example a lower learning rate) must be applied to *all* rungs, as a new experiment `name:` |

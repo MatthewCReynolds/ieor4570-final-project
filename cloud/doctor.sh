@@ -87,6 +87,20 @@ else
 fi
 
 say ""
+say "Network (the VMs have no public IP)"
+pga=$(private_google_access) || true
+case "$pga" in
+  True|true) ok "Private Google Access is on for subnet $SUBNET in $REGION" ;;
+  False|false) fail "Private Google Access is off for subnet $SUBNET in $REGION: the VMs could not reach the bucket" "run cloud/setup.sh" ;;
+  *) fail "cannot read subnet $SUBNET in $REGION (network $NETWORK)" "run cloud/setup.sh; it explains what to do if the subnet does not exist" ;;
+esac
+if nat_exists; then
+  ok "NAT gateway $NAT_NAME on router $NAT_ROUTER: the VMs can reach PyPI and Hugging Face"
+else
+  fail "no NAT gateway $NAT_NAME on router $NAT_ROUTER in $REGION: the VMs could not download anything" "run cloud/setup.sh"
+fi
+
+say ""
 say "GPU machine"
 if gc compute machine-types describe "$GPU_MACHINE_TYPE" --zone "$ZONE" --format='value(name)' >/dev/null 2>&1; then
   ok "$GPU_MACHINE_TYPE is offered in $ZONE"

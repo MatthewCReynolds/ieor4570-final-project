@@ -44,6 +44,70 @@ Extrapolation to 2048 without any fine-tuning should degrade, gently or sharply;
 
 ---
 
+## 2026-12-01 — Real Google Cloud: first launch blocked by an organisation policy; fixed with Cloud NAT
+
+### Method
+
+**Account state (set up 2026-11-26, checked today).**
+
+- Project `mgpt-mcr2235` sits under the columbia.edu organisation, on "Billing Account for Education".
+- The course credit is $100.00 (IEOR-4570), unused, valid for any service, and expires 2027-09-21.
+- `cloud/setup.sh` was the first script ever run against real Google Cloud, and it worked first time.
+- Quota:
+  - `GPUS_ALL_REGIONS` = 1 and `PREEMPTIBLE_NVIDIA_A100_GPUS` (us-central1) = 1 were approved within minutes.
+  - Regular `NVIDIA_A100_GPUS` is still 0, so we run Spot only.
+- **Quota requests need `--billing-project`.** `gcloud quotas preferences create` and the billing API need
+  `--billing-project=mgpt-mcr2235`. Without it they bill the call to gcloud's shared client project, which
+  hit its daily limit (HTTP 429).
+- **Price.** The Spot price of `a2-highgpu-1g` in us-central1 is $2.21/h, read from the console's
+  Create-VM estimate. Regular is $3.67/h.
+  - Spot is a 40% discount here, not the 60-70% we assumed. The discount covers the whole machine, but the
+    machine's own 12 vCPUs and 85 GB are a big share of the price.
+  - Estimate for the five rungs: ~16 h, ~$36. All seven runs: ~$55, under the $85 cap.
+- **The console's Create-VM quota warning is misleading for Spot.** With Spot selected it still checked
+  the regular A100 quota (0/0) and warned. Spot VMs draw on the separate preemptible quota.
+- **Image.** `IMAGE_FAMILY` is pinned to `common-cu129-ubuntu-2204-nvidia-580` in `config.env`. Auto-detection
+  timed out once in `doctor.sh`, and a pinned family removes that dependency from every launch.
+
+**First real launch (rehearsal) failed before creating anything.** The error was:
+
+> `Constraint constraints/compute.vmExternalIpAccess violated`
+
+Columbia's organisation forbids VMs with a public IP. We are project owners but cannot override an
+organisation policy. The fake `gcloud` never modelled this, so 80+ passing cloud-script tests could not
+catch it. This is exactly why the rehearsal exists.
+
+The fix: the VMs now get no public IP (`--no-address`). `setup.sh` adds two things:
+
+- Private Google Access on the subnet, so the VMs reach the bucket for free.
+- A Cloud NAT gateway (`mgpt-router` / `mgpt-nat`, 2048 ports per VM), so they reach PyPI and Hugging Face.
+
+The other scripts check for these:
+
+- `doctor.sh` checks both.
+- `launch.sh` refuses to create a VM while the NAT is missing. Without it the VM would boot, fail to install
+  PyTorch and power off.
+- `teardown.sh --network` removes the gateway at the end.
+
+The fake `gcloud` now refuses public-IP VMs when `FAKE_EXTERNAL_IP_POLICY=1`, and models routers, NATs and
+subnets. New tests cover setup, doctor, launch and teardown.
+
+**Still unproven:** that NAT plus Private Google Access actually works on this project. The rehearsal will
+show it.
+
+**Minor, unexplained.** While checking a flaky test against the unmodified code via `git stash` / `stash pop`,
+git's index ended up empty: every file showed as staged-deleted and untracked. Working files and history
+were intact, and `git reset` (mixed) restored it. The cause is unknown, so stash is avoided in this repo.
+
+The flaky test is `test_supervisor_does_not_start_a_new_attempt_after_a_stop_arrives_between_attempts`. It
+has a 10-second timing bound, failed once under full-suite load and passed alone every time.
+
+### Findings
+
+None yet. Nothing has trained on a GPU.
+
+---
+
 ## 2026-11-10 — Day 0: pipeline built and verified locally; nothing trained for real yet
 
 ### Method

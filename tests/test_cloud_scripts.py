@@ -61,6 +61,14 @@ class Cloud:
     def make_bucket(self) -> None:
         self.bucket.mkdir(parents=True, exist_ok=True)
 
+    def make_network(self) -> None:
+        """What cloud/setup.sh leaves behind: Private Google Access on, a router with a NAT gateway."""
+        net = self.root / ".network"
+        net.mkdir(exist_ok=True)
+        (net / "router-mgpt-router.json").write_text("{}")
+        (net / "nat-mgpt-router-mgpt-nat.json").write_text("{}")
+        (net / "pga-default-us-central1").touch()
+
     def run(self, script: str, *args: str, stdin: str = "", timeout: float = 180, **env) -> subprocess.CompletedProcess:
         full_env = dict(os.environ, MGPT_CLOUD_CONFIG=str(self.config), ALLOW_DIRTY="1", SKIP_TESTS="1")
         full_env.update({k: str(v) for k, v in env.items()})
@@ -85,6 +93,7 @@ class Cloud:
 def cloud(tmp_path, fake_gcloud) -> Cloud:
     c = Cloud(tmp_path, fake_gcloud)
     c.make_bucket()
+    c.make_network()
     return c
 
 
@@ -131,7 +140,8 @@ def test_missing_config_file_explains_what_to_do(tmp_path, fake_gcloud):
 
 @needs_commit
 def test_launch_full_creates_the_right_vm_and_ships_the_commit(cloud):
-    out = cloud.run("launch.sh", "full", "--yes")
+    # FAKE_EXTERNAL_IP_POLICY: like Columbia's organisation, refuse any VM that asks for a public IP.
+    out = cloud.run("launch.sh", "full", "--yes", FAKE_EXTERNAL_IP_POLICY="1")
     assert out.returncode == 0, out.stdout + out.stderr
     sha = head_sha()
 
@@ -149,6 +159,8 @@ def test_launch_full_creates_the_right_vm_and_ships_the_commit(cloud):
     assert flags["--max-run-duration"] == "46h"  # ceil(60 / 1.50 * 1.15)
     assert flags["--maintenance-policy"] == "TERMINATE" and flags["--no-restart-on-failure"] is True
     assert flags["--scopes"] == "cloud-platform", "without this the VM cannot write to the bucket"
+    assert flags["--no-address"] is True, "no public IP: forbidden by policy in many organisations, and never needed"
+    assert flags["--network"] == "default" and flags["--subnet"] == "default"
     assert flags["--image-family"] == "common-cu128-ubuntu-2204-nvidia-570"
     assert flags["--boot-disk-size"] == "150GB"
     meta = dict(kv.split("=", 1) for kv in flags["--metadata"].split(","))
@@ -266,6 +278,7 @@ def test_launch_refuses_uncommitted_changes_by_default(cloud):
 def test_launch_refuses_a_gpu_vm_without_a_spending_guard(tmp_path, fake_gcloud, override):
     c = Cloud(tmp_path, fake_gcloud, **override)
     c.make_bucket()
+    c.make_network()
     out = c.run("launch.sh", "full", "--yes")
     assert out.returncode != 0 and "USD_PER_HOUR and MAX_USD must both be set" in out.stderr
     assert c.vm() is None and not any("instances create" in x for x in c.calls())
@@ -280,6 +293,16 @@ def test_launch_prints_commands_you_could_paste(cloud):
     out = cloud.run("launch.sh", "full", "--yes")
     line = next(ln for ln in out.stderr.splitlines() if "compute instances create" in ln)
     assert line.startswith("+ gcloud --project my-proj compute instances create mgpt-gpu --zone us-central1-a")
+
+
+@needs_commit
+def test_launch_refuses_when_the_nat_gateway_is_missing(cloud):
+    """An IP-less VM without NAT boots, cannot download PyTorch and powers off: catch it before creating anything."""
+    for f in (cloud.root / ".network").glob("nat-*"):
+        f.unlink()
+    out = cloud.run("launch.sh", "rehearsal", "--yes")
+    assert out.returncode != 0 and "NAT gateway mgpt-nat" in out.stderr and "Run cloud/setup.sh" in out.stderr
+    assert cloud.vm("mgpt-gpu-rehearsal") is None and not (cloud.prefix / "code").exists()
 
 
 @needs_commit
@@ -313,6 +336,23 @@ def test_setup_creates_bucket_and_grants_access_and_is_repeatable(tmp_path, fake
     assert any("add-iam-policy-binding gs://my-bucket" in x and "serviceAccount:123456789-compute@developer.gserviceaccount.com" in x
                and "roles/storage.objectAdmin" in x for x in calls)
     assert any("services enable compute.googleapis.com storage.googleapis.com" in x for x in calls)
+    # The way out for IP-less VMs: created on the first run, left alone on the second.
+    assert sum("networks subnets update default --region us-central1 --enable-private-ip-google-access" in x for x in calls) == 1
+    assert sum("compute routers create mgpt-router --network default --region us-central1" in x for x in calls) == 1
+    nats = [x for x in calls if "routers nats create mgpt-nat" in x]
+    assert len(nats) == 1 and "--router mgpt-router" in nats[0] and "--auto-allocate-nat-external-ips" in nats[0]
+    assert "--nat-all-subnet-ip-ranges" in nats[0] and "--min-ports-per-vm 2048" in nats[0]
+    assert "already exists" in out.stdout and "already on" in out.stdout
+    # ...and what it built is exactly what doctor and launch look for.
+    c.make_bucket()
+    assert "NAT gateway mgpt-nat on router mgpt-router" in c.run("doctor.sh").stdout
+
+
+def test_setup_explains_a_missing_subnet(tmp_path, fake_gcloud):
+    c = Cloud(tmp_path, fake_gcloud)
+    out = c.run("setup.sh", FAKE_NO_SUBNET="1")
+    assert out.returncode != 0 and "cannot read subnet 'default' in us-central1" in out.stderr
+    assert "NETWORK / SUBNET" in out.stderr and not any("routers" in x for x in c.calls())
 
 
 def test_setup_refuses_a_project_that_is_being_deleted(tmp_path, fake_gcloud):
@@ -328,10 +368,22 @@ def test_doctor_all_green(cloud):
     for expected in ("project my-proj is active", "billing is enabled", "you can write, read and delete",
                      "GPUS_ALL_REGIONS = 1", "PREEMPTIBLE_NVIDIA_A100_GPUS in us-central1 = 1",
                      "VM image: common-cu128-ubuntu-2204-nvidia-570", "spending guard: $60 at $1.50/h = 40.0 machine-hours",
-                     "disk quota: 500 GB of SSD free in us-central1 (230 GB needed for both VMs)"):
+                     "disk quota: 500 GB of SSD free in us-central1 (230 GB needed for both VMs)",
+                     "Private Google Access is on for subnet default in us-central1",
+                     "NAT gateway mgpt-nat on router mgpt-router"):
         assert expected in out.stdout, expected
     assert not list((cloud.prefix / "_doctor").glob("*")), "the probe object must be cleaned up"
-    assert not any("instances create" in c or "buckets create" in c for c in cloud.calls()), "doctor must change nothing"
+    assert not any("instances create" in c or "buckets create" in c or " create " in c or " update " in c
+                   for c in cloud.calls()), "doctor must change nothing"
+
+
+def test_doctor_fails_without_the_network_setup(cloud):
+    for f in (cloud.root / ".network").iterdir():
+        f.unlink()
+    out = cloud.run("doctor.sh")
+    assert out.returncode == 1
+    assert "Private Google Access is off for subnet default" in out.stdout
+    assert "no NAT gateway mgpt-nat on router mgpt-router" in out.stdout and "run cloud/setup.sh" in out.stdout
 
 
 @pytest.mark.parametrize(
@@ -549,6 +601,17 @@ def test_teardown_asks_before_deleting_and_leaves_the_bucket(cloud):
     assert "Bucket left untouched" in out.stdout and cloud.prefix.exists()
     out = cloud.run("teardown.sh", "--purge-bucket", stdin="my-bucket\n")
     assert not cloud.prefix.exists()
+
+
+def test_teardown_removes_the_nat_gateway_only_when_asked(cloud):
+    network = cloud.root / ".network"
+    cloud.run("teardown.sh")
+    assert (network / "nat-mgpt-router-mgpt-nat.json").exists(), "plain teardown leaves the network alone"
+    out = cloud.run("teardown.sh", "--network", stdin="no\n")
+    assert "Router left in place" in out.stdout and (network / "router-mgpt-router.json").exists()
+    out = cloud.run("teardown.sh", "--network", stdin="delete\n")
+    assert not (network / "router-mgpt-router.json").exists() and not (network / "nat-mgpt-router-mgpt-nat.json").exists()
+    assert "does not exist" in cloud.run("teardown.sh", "--network").stdout
 
 
 # ---------------------------------------------------------------------------

@@ -66,6 +66,9 @@ fi
 # --- 2. is the cloud side ready? ---------------------------------------------------
 gc storage buckets describe "gs://$BUCKET" --format='value(name)' >/dev/null 2>&1 \
   || die "bucket gs://$BUCKET does not exist or is not accessible. Run cloud/setup.sh first."
+# Without the NAT gateway the VM boots, cannot download PyTorch, and powers itself off: refuse up front.
+nat_exists || die "the NAT gateway $NAT_NAME (router $NAT_ROUTER, $REGION) does not exist or cannot be read.
+  The VM has no public IP and could not download anything without it. Run cloud/setup.sh, then launch again."
 STATUS=$(instance_status "$VM")
 case "$STATUS" in
   NOT_FOUND|TERMINATED) ;;
@@ -130,6 +133,7 @@ if [ "$STATUS" = "NOT_FOUND" ]; then
         --boot-disk-size "${DISK_GB}GB" --boot-disk-type "$BOOT_DISK_TYPE"
         --provisioning-model "$PROV" --instance-termination-action STOP --max-run-duration "${HOURS}h"
         --maintenance-policy TERMINATE --no-restart-on-failure
+        --network "$NETWORK" --subnet "$SUBNET" --no-address
         --scopes cloud-platform
         --metadata "$META" --metadata-from-file "startup-script=$TMP/startup.sh")
   if [ "$NEEDS_GPU" = "1" ] && [ -n "$GPU_ACCELERATOR" ]; then
