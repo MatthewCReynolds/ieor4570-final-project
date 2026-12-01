@@ -229,9 +229,11 @@ def test_ladder_real_run_settings():
         assert run.model.n_layer == 12 and run.model.n_embd == 768 and run.model.vocab_size == 50257
         assert run.train.device == "cuda" and run.train.amp == "bf16"
         assert run.train.max_tokens <= exp.data.train_tokens, "budget exceeds one pass over the data"
-    extras = {r.name: r for r in exp.runs if not r.enabled}
-    assert set(extras) == {"x1-baseline-seed2", "x2-moe"}
+    # Decided 2026-12-01 after the GPU check: the noise-floor run is on, MoE is not run.
+    assert [r.name for r in exp.enabled_runs] == ["r0-baseline", "r1-rope", "r2-rmsnorm", "r3-swiglu", "r4-mla",
+                                                  "x1-baseline-seed2"], "the ladder first, the extra last"
+    assert [r.name for r in exp.runs if not r.enabled] == ["x2-moe"]
     # The noise-floor run is the baseline with only the seed changed.
-    seed2, base = extras["x1-baseline-seed2"], exp.get_run("r0-baseline")
+    seed2, base = exp.get_run("x1-baseline-seed2"), exp.get_run("r0-baseline")
     assert seed2.model == base.model
     assert dataclasses.replace(seed2.train, seed=base.train.seed) == base.train

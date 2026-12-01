@@ -132,6 +132,18 @@ Measured throughput, 2B tokens per rung:
 The projection with evals is 18h41m and $41.32 for the five rungs, about $42 in total. That is well under
 the $85 cap.
 
+**Decision (Matthew, after the GPU check): 3.0B tokens per run, the seed-2 baseline on, no MoE.**
+
+- **Why 3B over 2B:** it uses the whole dataset, and longer training separates the rungs more cleanly.
+- **Exposure:** windows are drawn with replacement, so each token is seen about once on average. Every rung
+  sees exactly the same windows.
+- **Projection:** the five rungs come to about 28h and $62, and `x1-baseline-seed2` to about 5h and $11.
+  With ~$1 already spent, the total is ~$74 before preemption losses, against the $85 cap.
+- **Why x1 runs last:** if preemptions eat the margin and the spending guard stops training, what is lost is
+  the noise-floor run, not a rung of the ladder.
+- **MoE is dropped.** It was never speed-tested, would run without torch.compile, and the budget no longer
+  has room for it.
+
 **Minor, unexplained.** While checking a flaky test against the unmodified code via `git stash` / `stash pop`,
 git's index ended up empty: every file showed as staged-deleted and untracked. Working files and history
 were intact, and `git reset` (mixed) restored it. The cause is unknown, so stash is avoided in this repo.

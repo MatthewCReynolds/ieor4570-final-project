@@ -55,7 +55,7 @@ complete, interpretable prefix of the ladder.
 ## What "fixed compute budget" means here
 
 Every run trains on the same number of tokens: `train.max_tokens`
-(default 2.0 billion = 7,630 optimizer steps of 262,144 tokens). That is the
+(3.0 billion = 11,445 optimizer steps of 262,144 tokens; the code default is 2.0B). That is the
 budget. Concretely, every run gets:
 
 - **the same batches in the same order.** The batch for step *s* is a pure
@@ -94,8 +94,10 @@ at equal time, the table shows it.
 FineWeb-edu, the `sample-10BT` subset, pinned to dataset commit `87f09149`.
 Tokenised once with the GPT-2 BPE (tiktoken) into checksummed shards: the first
 ~10M tokens of documents are the validation split, the next 3.0B tokens are
-training. Each document is prefixed with `<|endoftext|>`. With a 2.0B budget
-drawn uniformly at random from 3.0B tokens, a run sees most text at most once.
+training. Each document is prefixed with `<|endoftext|>`. Windows are drawn uniformly at random, with
+replacement, so a 3.0B budget over 3.0B tokens exposes each token about once on average. About 37% of
+the text is never seen and about 26% is seen twice or more. At 124M parameters that repetition is
+harmless (a few epochs are nearly as good as fresh data), and every rung sees exactly the same windows.
 
 ## The components
 
@@ -156,7 +158,7 @@ These travel with the numbers. They are not fine print.
    speed-up from "this lets you train with a higher LR" would be missed.
 3. **Order matters.** This is a cumulative ladder, not a factorial design. The
    measured effect of SwiGLU is its effect *given RoPE and RMSNorm*.
-4. **Short training.** 2B tokens is far from convergence for a 124M model.
+4. **Short training.** 3B tokens is far from convergence for a 124M model.
    Components that help early optimisation look better here than they might at
    20B tokens, and vice versa.
 5. **MLA is judged on the wrong axis by loss alone.** It is an inference-memory

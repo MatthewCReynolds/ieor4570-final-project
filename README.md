@@ -15,7 +15,7 @@ a fixed training budget.
 | `r4-mla` | multi-head latent attention (DeepSeek-V2) | standard multi-head attention |
 | `x2-moe` (stretch) | DeepSeekMoE-style mixture of experts | dense feed-forward |
 
-Every run sees the same 2 billion training tokens in the same order with the
+Every run sees the same 3 billion training tokens in the same order with the
 same optimizer settings; only the architecture differs. We report validation
 loss, HellaSwag, throughput, how many tokens each rung needs to match the
 baseline, and (for MLA) inference cache size, next to OpenAI's released GPT-2

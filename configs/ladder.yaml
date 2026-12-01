@@ -37,7 +37,8 @@ defaults:
     dropout: 0.0
     bias: true
   train:
-    max_tokens: 2000000000     # <- the fixed budget per run (7,630 steps of 262,144 tokens)
+    max_tokens: 3000000000     # <- the fixed budget per run (11,445 steps of 262,144 tokens); chosen 2026-12-01
+                               # after the GPU check: whole dataset, ~1 expected exposure per token
     batch_size: 256            # sequences per optimizer step
     micro_batch_size: 32       # memory knob only (8 passes per step). 64 x 1024 x 50257 logits will not fit
                                # in 40 GB; if 32 does not fit either it is halved automatically
@@ -83,7 +84,7 @@ runs:
   # ---- optional extras, off by default. Flip `enabled` only if the budget allows. ----
 
   - name: x1-baseline-seed2
-    enabled: false
+    enabled: true               # on (2026-12-01): the noise floor for every gap in the ladder; runs last
     notes: Baseline again with a different seed - measures run-to-run noise, i.e. how big a gap between rungs has to be before it means anything.
     train: {seed: 2024}
 

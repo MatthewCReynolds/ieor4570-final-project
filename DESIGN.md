@@ -35,7 +35,7 @@ the one we were least sure about. If the budget runs out partway, the finished r
 complete prefix of the ladder. Two optional runs exist: the baseline with a second seed, to
 measure run-to-run noise, and a mixture-of-experts version of r4.
 
-The comparison is only fair if everything else is identical. Every rung trains on 2 billion tokens
+The comparison is only fair if everything else is identical. Every rung trains on 3 billion tokens
 of FineWeb-edu, sees the same batches in the same order, and uses the same optimizer, learning
 rate schedule and evaluation windows. A test fails if any two rungs differ by more than their one
 switch, so the design cannot drift through a careless config edit.
@@ -69,9 +69,9 @@ the second-seed noise floor counts as a tie.
 ## Token cost
 
 This project trains models rather than calling an LLM, so the cost is GPU time, not API tokens.
-Each rung processes 2 billion training tokens, about 7,600 optimizer steps of 262,144 tokens. The
-runbook's estimate is roughly 15 to 20 GPU-hours for the five rungs on a spot A100, which comes to
-a few tens of dollars depending on the spot price at the time. The GPU check stage measures real
+Each rung processes 3 billion training tokens, 11,445 optimizer steps of 262,144 tokens. The GPU
+check on 2026-12-01 measured 137k to 177k tokens/s on a spot A100 at $2.21/h. That puts the five
+rungs plus the second-seed baseline at about 33 GPU-hours and about $73. The GPU check stage measures real
 throughput and prints a cost projection before any training starts, and a spending guard stops
 training if the estimated cost reaches the cap (85 dollars by default).
 
