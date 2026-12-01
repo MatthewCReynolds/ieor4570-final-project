@@ -29,7 +29,7 @@ the cheapest possible point:
 
 | Stage | Command | Machine | Finds | Time | Cost |
 |---|---|---|---|---|---|
-| 1. Rehearsal | `cloud/launch.sh rehearsal` | 8-vCPU, no GPU | anything wrong with your project, bucket, permissions, startup, resume, shutdown | ~20 min | ~$0.10 |
+| 1. Rehearsal | `cloud/launch.sh rehearsal` | 8-vCPU, no GPU | anything wrong with your project, bucket, permissions, startup, resume, shutdown | ~50 min | ~$0.25 |
 | 2. Data | `cloud/launch.sh data` | 8-vCPU, no GPU | (builds the real 3-billion-token dataset into the bucket) | ~1 h | ~$0.30 |
 | 3. GPU check | `cloud/launch.sh gpu-check` | the GPU VM | GPU, driver, memory; dry-runs every rung; prints time and cost | ~20 min | ~$1 |
 | 4. Full | `cloud/launch.sh full` | the GPU VM | (the real experiment) | ~15-20 h | see step 9 |
@@ -39,10 +39,16 @@ Times and costs are estimates until you have run the stage once.
 **What has and has not been verified.** The training code is covered by a
 test-suite that kills it, corrupts its files and takes its storage away, and
 checks the result is bit-identical to an undisturbed run. The cloud scripts are
-tested against a stand-in for `gcloud`, and every flag they use was checked
-against the real CLI's help text. **They have not yet been run against real
-Google Cloud.** That is exactly what stage 1 is for, and why it must not be
-skipped: it exercises the whole machinery for ten cents.
+tested against a stand-in for `gcloud`.
+
+**Real Google Cloud, so far (2026-12-01):**
+
+- **Proven on project `mgpt-mcr2235`:** setup and the rehearsal (stage 1). The rehearsal ran end to end on
+  the real cloud: VM creation, package installation through the NAT gateway, the dataset download, five toy
+  runs mirrored to the bucket, and a clean self-shutdown. It took 49 minutes and cost about $0.24.
+- **Took two fixes first:** the organisation's ban on public IPs, and a maintenance-policy rule for e2
+  machines.
+- **Not yet proven on the real cloud:** a restart after preemption, the data stage, and anything on a GPU.
 
 ---
 
@@ -201,7 +207,7 @@ Commit before launching.
 
 You can do steps 7 and 8 while still waiting for GPU quota: they do not use a GPU.
 
-## Step 7. Rehearsal (20 minutes, about $0.10). Do not skip.
+## Step 7. Rehearsal (about 50 minutes, about $0.25). Do not skip.
 
 Toy models, but the real bucket, the real startup script, the real data download and the real shutdown.
 
@@ -215,10 +221,11 @@ It shows what it is about to create and asks you to type `yes`. Then, in the sam
 cloud/watch.sh --stage rehearsal
 ```
 
-**You should see**, over about 15-20 minutes:
+**You should see**, over about 50 minutes (measured on the first real rehearsal, 2026-12-01: ~10 min
+installing, ~3 min data and preflight, ~7 min per toy run, because a CPU trains even toy models slowly):
 
-1. `VM is running` lines, with a status table that says `phase: not started` for the first 5-8 minutes
-   (the VM is installing Python and PyTorch).
+1. `VM is running` lines every 2 minutes, and every ~10 minutes a status table that says `phase: not started`
+   for the first ~10 minutes (the VM is installing Python and PyTorch).
 2. The table filling in: runs going from `pending` to `training` to `done`, one after another.
 3. Finally:
    ```

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Start (or continue) a stage on Google Cloud.
 #
-#   cloud/launch.sh rehearsal    toy models on a cheap CPU VM: proves bucket, startup, resume and shutdown work  (~$0.10)
+#   cloud/launch.sh rehearsal    toy models on a cheap CPU VM: proves bucket, startup, resume and shutdown work  (~$0.25)
 #   cloud/launch.sh data         build the real token dataset on a cheap CPU VM and store it in the bucket       (~$0.25)
 #   cloud/launch.sh gpu-check    GPU VM: dry-run every rung on the real GPU, print time and cost, then stop      (~$1)
 #   cloud/launch.sh full         GPU VM: the real experiment

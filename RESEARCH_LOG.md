@@ -70,6 +70,30 @@ live-migrated. The CPU VM (e2, standard) must not have it. `launch.sh` now passe
 The fake `gcloud` enforces the same rule, and the stage tests check both cases. This is the second real-cloud
 rule that a fake could only learn from the real thing.
 
+**Third launch: the rehearsal passed end to end (code `63f6be6`).** It ran 18:11–19:00 UTC: 48m41s of machine
+time, estimated $0.24.
+
+- **Install, ~9 min.** uv pulled every package through the NAT. torch (829 MB) took ~15 s, though a few small
+  wheels trickled in. This proves NAT plus Private Google Access on the real project.
+- **Dataset and HellaSwag, ~1 min.** Three million real FineWeb-edu tokens came from Hugging Face at the
+  pinned revision and were mirrored to the bucket.
+- **Preflight passed** (12 checks; one expected warning, no GPU).
+- **Five toy runs, ~7 min each:** 5–6 min of training at ~1,650–2,000 tok/s on 8 vCPUs, plus evaluation.
+- **Shutdown.** The VM wrote its exit note and powered itself off. The watcher saw the note and exited.
+
+The runbook's rehearsal estimate (20 min, $0.10) was wrong by 2.5x. It ignored how slowly a CPU trains even a
+3M-parameter model. The cost is trivial, so the estimate was corrected rather than the config shortened.
+
+No warnings or retries appeared beyond the expected missing GPU.
+
+The preemption drill was **not** done. A restart after a VM stop is still unproven on the real cloud, though
+locally it is tested down to kill -9.
+
+**Toy numbers, again meaningless.** Validation loss was 7.12–7.26 for every rung, roughly unigram level
+(ln 50257 = 10.8). HellaSwag was 26–28% ±4.4, which is chance. The ordering between rungs is noise at 300
+steps on a 3M-parameter model. Every table column, plot, sample file and the "tokens to match" analysis was
+produced, which is what this stage checks.
+
 **Minor, unexplained.** While checking a flaky test against the unmodified code via `git stash` / `stash pop`,
 git's index ended up empty: every file showed as staged-deleted and untracked. Working files and history
 were intact, and `git reset` (mixed) restored it. The cause is unknown, so stash is avoided in this repo.
