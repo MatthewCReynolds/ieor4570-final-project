@@ -1,0 +1,15 @@
+# samples from x1-baseline-seed2 at step 11445 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is "an attitude of mind toward life" and is not a personal issue. This was the way to a better life, and the way to have a better life.
+It is difficult to make the best possible choices in life. But there are many factors that can make the life easier. You have to be careful about
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that the more we know about the human body's cells, the more we might be able to predict the effects of a drug that might work in this way.
+This means that we have a greater chance of detecting this compound in our tissues, thus aiding a therapy to deliver the right amount of drug to the correct dosage.
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the body could no longer be used for the task of feeding. It is a complicated and delicate process which must be handled with utmost care.
+The digestive system of a turkey can be broken down into three main components:
+- Digestive System – the stomach is the last organ to digest food.
+- Lymph

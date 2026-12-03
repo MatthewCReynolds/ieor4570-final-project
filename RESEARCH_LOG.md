@@ -10,6 +10,123 @@ Negative results and dead ends go in. A discarded idea that is written down does
 
 ---
 
+## 2026-12-03 — The full ladder ran: RoPE is the whole gain, RMSNorm and SwiGLU tie, MLA costs quality for cache
+
+Results: `results/experiments/ladder/` (`summary.md` and the two plots). The final checkpoints are on
+Matthew's laptop and in the bucket; they are not in git.
+
+### Method
+
+**The run.** Code `871a63b`, `configs/ladder.yaml`, one spot A100 (`a2-highgpu-1g`, us-central1, $2.21/h).
+
+- Training started 2026-12-01 20:27 UTC and finished 2026-12-03 05:15 UTC.
+- Six runs at 3B tokens each, all `done`, with 0 failures and 0 crashes.
+- 32h57m of machine time, $72.43 by the spending guard's estimate (cap $85). The guard counts VM hours
+  only; the console's figure, which adds disk, NAT and storage, is still to be checked.
+- 29h26m of that was training. The other ~3.5h went to the GPU check, boots, compilation, evaluations,
+  and steps redone after preemptions.
+
+**Preemptions.** Google's operation log shows 13 `compute.instances.preempted` events.
+
+- One was on Dec 1, during r0. The other twelve came in a burst between 21:41 on Dec 2 and 04:53 UTC on
+  Dec 3, during r4-mla (4) and x1-baseline-seed2 (8).
+- Every one was followed by a `start` from the laptop's watcher, 19 seconds to 2 minutes later.
+- Every resume came from the run's own checkpoint on the VM's disk.
+- Three sessions were preempted again before writing a new checkpoint (one 5 minutes after boot). The
+  orchestrator logged "ended uncleanly without progress" and carried on, as designed.
+- This is the first real test of the spot restart path, and it held.
+
+**Not seen working: the checkpoint save at preemption.**
+
+- What should happen: the trainer catches SIGTERM, writes a checkpoint (~14 s) and exits within the
+  ~30 s Google allows.
+- What happened: in all 13 cases the next boot resumed from the regular 10-minute checkpoint. Example: r0
+  logged step 4790, then resumed at 4499.
+- Cost: 2,855 steps redone in total, about 70 minutes, ~$2.60. Results are unaffected: resume is exact
+  from any checkpoint.
+- The logs cannot say why. Nothing was logged after the last training step. The orchestrator and
+  supervisor logs end in runs of NUL bytes at each cut, so writes made in the last seconds were lost at
+  power-off.
+- Candidates, in no order:
+  - The SIGTERM never reached the trainer before power-off (systemd stop ordering, or the supervisor's
+    unit being killed first).
+  - The save started but did not finish in time, and the partial file was discarded on the next boot.
+- To test this, we would need a preemption simulated on a real VM (`gcloud compute instances simulate-maintenance-event`
+  or a manual stop), with the trainer log flushed to the serial console. Not done; the run is over.
+
+**Laptop login expired mid-run.**
+
+- After about 13 hours the watcher began failing with
+  `Reauthentication failed. cannot prompt during non-interactive execution`.
+- It gave up after 30 failed checks, about an hour. The columbia.edu account forces a fresh `gcloud` sign-in.
+- Training was unaffected, because the VM uses its own service account. During that hour nothing would
+  have restarted a preempted VM.
+- `gcloud auth login` and restarting the watcher fixed it. Added to the runbook's troubleshooting table.
+
+**Afterwards.**
+
+- `cloud/fetch_results.sh --with-checkpoints` pulled 17 GB: the final and second-to-last checkpoint of
+  each run.
+- All six final checkpoints match the SHA-256 recorded in their `INDEX.json`.
+- `cloud/teardown.sh --network` left no instances, disks, routers or addresses.
+- The bucket is kept (24 GB, about $0.50 a month) as the off-laptop copy.
+- Small note: `orchestrator.log` contains NUL bytes from the hard stops, so `grep` treats it as binary;
+  use `grep -a`.
+
+### Findings
+
+All runs saw the same 3,000,238,080 tokens in the same order. Validation loss is on the same 10M held-out
+FineWeb-edu tokens.
+
+| run | val loss | vs prev | loss @ equal time | HellaSwag | tok/s |
+|---|---:|---:|---:|---:|---:|
+| r0-baseline | 3.2300 | | 3.2258 | 28.2% | 182.8k |
+| r1-rope | 3.1662 | −0.0638 | 3.1676 | 29.3% | 172.3k |
+| r2-rmsnorm | 3.1668 | +0.0006 | 3.1670 | 29.3% | 174.5k |
+| r3-swiglu | 3.1662 | −0.0007 | 3.1696 | 29.6% | 170.7k |
+| r4-mla | 3.1798 | +0.0137 | 3.2137 | 28.6% | 142.9k |
+| x1-baseline-seed2 | 3.2371 | +0.0071 vs r0 | 3.2328 | 28.0% | 183.4k |
+| OpenAI GPT-2 124M | 3.2898 | | | 29.5% | |
+
+- **Noise floor: 0.0071 nats.** That is the gap between the two baseline seeds. It comes from one pair, so
+  it is rough, but it is the scale every other gap below is read against.
+- **RoPE accounts for the whole gain.**
+  - −0.064 nats, about 9x the seed gap. Perplexity drops from 25.3 to 23.7.
+  - It reaches the baseline's final loss after 2.09B tokens (30% fewer). That takes 26% less training time,
+    despite each step being ~6% slower.
+  - HellaSwag rises 1.1 points. With a standard error of ~0.45 points per model, that is suggestive, not
+    conclusive.
+- **RMSNorm is a tie** (+0.0006). It is also ~1% faster. That fits its usual justification: simpler and
+  cheaper, not better.
+- **SwiGLU is a tie** (−0.0007), against the usual finding of a small gain. Possible reasons, none
+  tested:
+  - The parameter-matched hidden size (2,048).
+  - A learning rate and schedule chosen for GELU.
+  - A small model with a short budget.
+  - The gain being smaller than our noise floor at this scale.
+
+  Negative result; it goes in the report as such.
+- **MLA trades quality for cache.**
+  - +0.014 nats against r3 at equal tokens, about 2x the seed gap, so probably real.
+  - Each step is 16% slower. At equal training time its loss is 3.214 against r3's 3.170, which gives back
+    almost 80% of the gain over the baseline.
+  - What it buys is a KV cache 5.3x smaller: 3,456 vs 18,432 floats per token over 12 layers.
+  - The report should present it as an inference-memory trade, not a training improvement. Part of the
+    slowdown may be our implementation (separate latent projections, decoupled RoPE).
+- **Against OpenAI's GPT-2:**
+  - Our baseline has a lower loss (3.230 vs 3.290). That is not a fair win: our validation set is
+    in-distribution for us and not for GPT-2 (WebText).
+  - HellaSwag is the fairer comparison. The baseline is 1.3 points below GPT-2, and r1–r3 match it within
+    a standard error, after 3B tokens of FineWeb-edu.
+- **Training throughput was 3.5–4.7% above the GPU-check dry runs** for every rung. The relative costs held:
+  RoPE −6%, RMSNorm +1%, SwiGLU −2%, MLA −16%.
+- **Samples** from every rung are fluent and incoherent, as expected at 124M parameters and 3B tokens.
+  They do not separate the rungs.
+- Not done yet: Rachel's loss-by-position analysis (`mgpt/position_loss.py`) on the final checkpoints.
+  It needs the checkpoints from Matthew's laptop or the bucket.
+
+---
+
 ## 2026-12-01 — Real Google Cloud: first launch blocked by an organisation policy; fixed with Cloud NAT
 
 ### Method
@@ -160,8 +277,9 @@ torch.compile, about 20 steps each, so roughly ±2%):
   applied to q and k in every layer; learned positions are one embedding add.
 - **RMSNorm and SwiGLU are speed-neutral** within noise (+1.5%, -2%).
 - **MLA is about 16% slower than the rung before it** (136.7k vs 163.4k tok/s). It adds 4.5 extra hours of A100
-  time over the ladder. Its point is a 1.8x smaller KV cache at inference (144 vs 256 floats per token per
-  layer here), which training speed does not reward.
+  time over the ladder. Its point is a smaller KV cache at inference, which training speed does not reward.
+  (Corrected 2026-12-03: this line first said "1.8x, 144 vs 256 floats per token per layer". The right
+  figure is 5.3x: 288 vs 1,536 floats per token per layer, from `model.kv_cache_floats_per_token`.)
   - So the report must compare MLA at equal *time* as well as equal tokens. The "loss @ equal time" column
     exists for this.
   - Part of the slowdown may be our implementation (separate latent projections, decoupled RoPE) rather than

@@ -1,0 +1,36 @@
+{
+  "billed_hours": 32.96,
+  "code_version": "871a63beeb9e",
+  "est_cost_usd": 72.44,
+  "experiment": "ladder",
+  "message": "all runs complete",
+  "mirror_synced": true,
+  "outcome": "complete",
+  "runs": {
+    "r0-baseline": {
+      "status": "done",
+      "val_loss": 3.230019225527309
+    },
+    "r1-rope": {
+      "status": "done",
+      "val_loss": 3.166237393465643
+    },
+    "r2-rmsnorm": {
+      "status": "done",
+      "val_loss": 3.166810111198679
+    },
+    "r3-swiglu": {
+      "status": "done",
+      "val_loss": 3.1661539029660006
+    },
+    "r4-mla": {
+      "status": "done",
+      "val_loss": 3.179835173122955
+    },
+    "x1-baseline-seed2": {
+      "status": "done",
+      "val_loss": 3.237136007905678
+    }
+  },
+  "utc": "2026-12-03T05:15:51Z"
+}

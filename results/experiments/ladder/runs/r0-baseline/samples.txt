@@ -1,0 +1,14 @@
+# samples from r0-baseline at step 11445 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is dependent on the quality of the environment we are living in.
+Our planet is currently governed by a large number of different factors, including human activities, environmental conditions, and human activities that are designed to affect our environment and life. Some of these factors are things such as climate change, pollution, pollution, pollution from land
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that the more heat-rich the iron, the less likely it is to be contaminated with a toxin.
+"The iron is very much a contaminant of the environment," said study co-author David F. Miller, a professor of chemical engineering at the University of Wisconsin-Madison and a co-author on the paper
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the body becomes extremely agitated and can lead to swelling in the joints and muscles.
+If the swelling is caused by any of the above symptoms, it is crucial that you are aware of the underlying cause of the condition.
+In order to eliminate the cause of swelling, it is important to do a few simple things:

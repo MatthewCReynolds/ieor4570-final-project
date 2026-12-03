@@ -1,0 +1,3 @@
+The VM 'mgpt-gpu' turned itself off on purpose at 2026-12-03T05:15:53Z.
+Stage: all
+Reason: experiment complete: every run finished

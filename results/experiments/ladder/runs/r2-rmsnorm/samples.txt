@@ -1,0 +1,16 @@
+# samples from r2-rmsnorm at step 11445 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is "rebirth", which is not a thing. It is a temporary phase that lasts for a while.
+What can you do to make your life better?
+1. Get more sleep: Sleep is a vital part of life, and there is no one "right" way to live. Get enough quality sleep,
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that the cells of mice with the rare mutation were much more likely to develop cancer-causing mutations than those with the normal cell lines.
+The study, published in Nature, showed that mice with the mutation had a twofold greater risk of developing cancer than the normal mice.
+“This is very surprising because it
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the body could tell you something about your sex life, such as:
+To me, the simplest way to tell any one of these things is to find out that they are real.
+With our bodies, we can begin to look at sex and sex as a whole, in much the same way that the planets do

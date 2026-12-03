@@ -1,0 +1,15 @@
+# samples from r1-rope at step 11445 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is "reproductive life." It means that one has a need for something else that leads to their existence.
+What can you do to make your life more productive?
+It’s a question that everyone can answer, and it is likely to change dramatically in the years to come. You have to be creative,
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that the cells of these early life-forms were much more likely to develop into modern humans than the early animals.”
+The work also confirms the view of evolutionists: that life evolved from a single cell. This was not the first time that a cell lineage was revealed in animal studies.
+That discovery in fact
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the world could no longer be a reality. As the world no longer has a life, so life must have a life.
+The idea of life, which dates back to the ancient Greeks and Romans, is still present in many modern-day religions and political systems. Some of the most popular religions in the world,

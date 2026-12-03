@@ -1,0 +1,13 @@
+# samples from r4-mla at step 11445 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is dependent on the quality of it. One thing that is known as life is that it’s a mystery to man. Life is not something which you can’t know. It’s a fact which is hard to know. Life is nothing but the mystery of existence. You have to be right about
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that the more active, young, and mature neurons are activated while the cell is still dormant.
+The researchers found that the cell activity is so much more than just neurons.
+"It turns out that neurons are active when they're still dormant and not active when they're active," said David J. Witherspoon
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the war in Iraq was over, and the United States was no longer in a position to fight and to defend itself until the war in Iraq was over, and that war was over.
+With our armies ready to go to any war zone, we had no time to prepare for any war. We had no time for

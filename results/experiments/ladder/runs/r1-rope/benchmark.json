@@ -1,0 +1,17 @@
+{
+  "amp": true,
+  "compiled": true,
+  "device": "cuda",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "gpu_mem_total_bytes": 42404806656,
+  "max_steps": 11445,
+  "measured_utc": "2026-12-01T20:24:09Z",
+  "micro_batch_size": 32,
+  "n_params": 123653376,
+  "peak_gpu_mem_bytes": 24994131456,
+  "projected_train_hours": 5.124433213952034,
+  "run": "r1-rope",
+  "setup_s": 35.1,
+  "tok_per_s": 162632.5,
+  "tokens_per_run": 3000238080
+}

@@ -41,9 +41,17 @@ test-suite that kills it, corrupts its files and takes its storage away, and
 checks the result is bit-identical to an undisturbed run. The cloud scripts are
 tested against a stand-in for `gcloud`.
 
-**Real Google Cloud, so far (2026-12-01):**
+**Real Google Cloud (2026-12-01 to 2026-12-03):** every stage has now run for real.
 
-- **Proven on project `mgpt-mcr2235`:** setup, the rehearsal (stage 1) and the data stage (stage 2: the
+- **Full run (stage 4), proven 2026-12-03.** All six enabled runs of `configs/ladder.yaml` finished on a spot
+  A100: 3B tokens each, 32h57m of machine time, ~$72 by the guard's estimate, no failures or crashes.
+- **Restart after preemption, proven.** Google preempted the VM 13 times. Each time the watcher restarted it
+  within 20 s to 2 min, and the run resumed from its last checkpoint on the VM's disk. Every run finished.
+- **Not seen working: the checkpoint save at preemption.** In all 13 preemptions the run resumed from the
+  regular 10-minute checkpoint, never from a save made at the stop. Each preemption therefore redid up to
+  ten minutes of steps: 2,855 steps in total, about 70 minutes, ~$2.60. The cause is not known yet (see
+  `RESEARCH_LOG.md`, 2026-12-03). Results are unaffected, because resume is exact from any checkpoint.
+- **Earlier stages, proven 2026-12-01:** setup, the rehearsal (stage 1) and the data stage (stage 2: the
   full 3.0B-token dataset is in the bucket, built in 12 minutes for about $0.06), and the GPU check (stage 3:
   spot A100 with quota, driver, torch.compile, and every rung's dry run all passed, in 29 minutes for about
   $0.67, of which about 15 minutes was installing CUDA packages). The rehearsal ran end to end on
@@ -51,7 +59,9 @@ tested against a stand-in for `gcloud`.
   runs mirrored to the bucket, and a clean self-shutdown. It took 49 minutes and cost about $0.24.
 - **Took two fixes first:** the organisation's ban on public IPs, and a maintenance-policy rule for e2
   machines.
-- **Not yet proven on the real cloud:** a restart after preemption, and a full training run.
+- **Laptop login expires mid-run.** The columbia.edu account forced a new `gcloud` sign-in after about 13
+  hours, and the watcher stopped after 30 failed checks. Training is not affected (the VM has its own
+  credentials), but nothing restarts a preempted VM until you sign in again (Troubleshooting).
 
 ---
 
@@ -350,9 +360,9 @@ What normal looks like:
 - The watcher prints `VM is running` every two minutes and a status table every ten.
 - In the table, one run at a time is `training`, with its step count, tokens/s, an ETA, and a checkpoint
   that is never more than about ten minutes old. Next to it is how long that checkpoint took to save
-  (`took 6s`). Glance at this early on: a preempted VM gets about 30 seconds to save, so anything
-  under ~15 s is comfortable. If it is much more, a preemption costs up to ten minutes of work instead
-  of none; nothing worse.
+  (`took 6s`). A preempted VM gets about 30 seconds to save, so anything under ~15 s should be
+  comfortable. In practice (13 preemptions on the real run, saves taking ~14 s) no save at the stop ever
+  landed, and each preemption cost up to ten minutes of work; nothing worse.
 - On spot, now and then: `VM is stopped but left no note ... Restarting it (restart n of at most 40)`. A few minutes later the
   same run continues from its last checkpoint. Each preemption costs up to ten minutes of work plus a reboot.
 - `could not start it (usually no spare capacity ...)` means Google has no spot A100 free right now. The
@@ -468,6 +478,7 @@ VM left (if any), the end of the orchestrator log and the end of the VM's boot c
 | Preflight `[FAIL] cost projection` | the plan costs more than `MAX_USD` | lower `train.max_tokens` (commit) or raise `MAX_USD` |
 | Preflight `[WARN] dry run ... compiled=False` | `torch.compile` unavailable on this image | results are still correct. To get the speed back, try another `IMAGE_FAMILY`; or accept the slower run |
 | Status: `run '...' failed for good: NonFiniteError` | training diverged (NaN) for that rung | read its `train.log`. The other rungs are unaffected. A fix (for example a lower learning rate) must be applied to *all* rungs, as a new experiment `name:` |
+| Watcher: `could not read the bucket ... Reauthentication failed. cannot prompt during non-interactive execution`, then it exits | your laptop's `gcloud` sign-in expired (the columbia.edu account forces this after about 13 hours) | training carries on. `gcloud auth login`, then `caffeinate -i cloud/watch.sh` again; a VM preempted in the meantime is restarted on its first check |
 | Watcher: `could not start it` for hours | no spot capacity | wait; or switch to `STANDARD` or another zone (see "Changing machine ...") |
 | Status: `no heartbeat for ...` while the VM is RUNNING | hung or still booting | wait 25 minutes (the built-in watchdog kills a hung trainer and it resumes). If still stale, stop the VM and `cloud/launch.sh full` again |
 | Status: `the last N mirror uploads failed` | bucket trouble | training continues on the VM's disk. If it persists for an hour, stop the VM, run `cloud/doctor.sh`, relaunch |
@@ -493,7 +504,7 @@ To keep a VM up for inspection after a stage ends instead of powering off: `KEEP
 
 | If this happens | This catches it |
 |---|---|
-| Spot preemption, `stop` from the console, Ctrl-C | Training gets SIGTERM, saves a checkpoint within seconds, exits; the next boot resumes |
+| Spot preemption, `stop` from the console, Ctrl-C | Training gets SIGTERM, saves a checkpoint within seconds, exits; the next boot resumes. (On the real spot run this save never landed in 13 preemptions; the 10-minute checkpoint in the next row carried every resume.) |
 | Power loss, kernel panic, the process is killed outright | Checkpoint every 10 minutes on disk and in the bucket; the next boot resumes from the newest one that passes its checksum |
 | A checkpoint file is corrupted | SHA-256 mismatch; falls back to the previous checkpoint, then to the bucket's copy |
 | The VM or its disk is deleted | A new VM restores dataset, progress and finished results from the bucket |

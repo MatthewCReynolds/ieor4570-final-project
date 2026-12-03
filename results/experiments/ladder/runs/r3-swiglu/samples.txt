@@ -1,0 +1,11 @@
+# samples from r3-swiglu at step 11445 (temperature 0.8, top-k 50)
+
+--- prompt: 'The meaning of life is'
+The meaning of life is dependent on the environment, it needs to stay. We need a planet to live in, a place to feel, and a way to feel. There are lots of ways to live in a planet of the living. We need to know and learn about the things that make us living in a planet of the living. There
+
+--- prompt: 'In a surprising discovery, scientists found that'
+In a surprising discovery, scientists found that the cells of mice with the rare mutation were less likely to experience cell death when infected with the virus.
+“This finding is particularly intriguing because it suggests we may be closer to a true cure for the disease,” said study co-author Daniel J. Wills, MD, PhD, Associate Professor of
+
+--- prompt: 'Once upon a time,'
+Once upon a time, the world was ruled by a nation, who had the power to rule it by his own will and not by the will of others. Once the world was ruled by a nation of rulers, that nation would be ruled by the powerful and powerful who ruled it. The people of Egypt would then have the power to rule the

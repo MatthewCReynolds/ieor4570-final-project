@@ -33,9 +33,8 @@ scored with the same code.
 | Baseline is really GPT-2 | verified: OpenAI's weights loaded into our model match the reference implementation's logits |
 | Real data path (FineWeb-edu download, GPT-2 tokenizer, HellaSwag) | verified locally at small scale |
 | The locked Linux environment the VM installs (CUDA 12.6 build of PyTorch) | installs and passes the test-suite in CI, on CPU |
-| Cloud scripts | tested against a stand-in for `gcloud`, and reviewed independently; **not yet run on real Google Cloud** |
-| Anything on a GPU | **not yet run.** First contact is the runbook's GPU-check stage |
-| The experiment itself | **not yet run.** No results yet. |
+| Cloud scripts | every stage run on real Google Cloud (2026-12-01 to 12-03), including 13 spot preemptions and restarts |
+| The experiment itself | **done** (2026-12-03): five rungs plus a second baseline seed, 3B tokens each, on a spot A100. Results in [results/experiments/ladder/summary.md](results/experiments/ladder/summary.md); checkpoints are not in git |
 
 ## Try it on a laptop
 

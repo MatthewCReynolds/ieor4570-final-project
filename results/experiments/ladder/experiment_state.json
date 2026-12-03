@@ -1,0 +1,107 @@
+{
+  "billed_seconds": 118626.7,
+  "billed_usd": 72.42740341666668,
+  "billing": {
+    "base": 117366.3,
+    "base_usd": 71.65368855555556,
+    "boot_id": "4e207f19-dc8d-4b27-921d-0d6aca20baa7",
+    "offset": 0.0,
+    "rate": 2.21
+  },
+  "code_version": "871a63beeb9e",
+  "crashes": 0,
+  "created_utc": "2026-12-01T19:11:33Z",
+  "dirty": false,
+  "est_cost_usd": 72.43,
+  "experiment": "ladder",
+  "finished_utc": "2026-12-03T05:15:29Z",
+  "host": "mgpt-gpu",
+  "max_usd": 85.0,
+  "outcome": "complete",
+  "phase": "finished",
+  "preflight": {
+    "passed": true,
+    "remaining_hours": {
+      "x1-baseline-seed2": 0.26686978770666764
+    },
+    "utc": "2026-12-03T04:56:16Z"
+  },
+  "progress_marker": 68670,
+  "runs": {
+    "r0-baseline": {
+      "attempts": 2,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-02T01:21:27Z",
+      "hellaswag": 0.2824138617805218,
+      "last_exit": 0,
+      "started_utc": "2026-12-01T20:27:09Z",
+      "status": "done",
+      "val_loss": 3.230019225527309
+    },
+    "r1-rope": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-02T06:22:51Z",
+      "hellaswag": 0.2927703644692292,
+      "last_exit": 0,
+      "started_utc": "2026-12-02T01:21:36Z",
+      "status": "done",
+      "val_loss": 3.166237393465643
+    },
+    "r2-rmsnorm": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-02T11:20:28Z",
+      "hellaswag": 0.29286994622585144,
+      "last_exit": 0,
+      "started_utc": "2026-12-02T06:23:00Z",
+      "status": "done",
+      "val_loss": 3.166810111198679
+    },
+    "r3-swiglu": {
+      "attempts": 1,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-02T16:24:55Z",
+      "hellaswag": 0.2956582354112727,
+      "last_exit": 0,
+      "started_utc": "2026-12-02T11:20:38Z",
+      "status": "done",
+      "val_loss": 3.1661539029660006
+    },
+    "r4-mla": {
+      "attempts": 5,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-02T22:57:13Z",
+      "hellaswag": 0.28649671380203146,
+      "last_exit": 0,
+      "started_utc": "2026-12-02T16:25:06Z",
+      "status": "done",
+      "val_loss": 3.179835173122955
+    },
+    "x1-baseline-seed2": {
+      "attempts": 9,
+      "enabled": true,
+      "failures": 0,
+      "finished_utc": "2026-12-03T05:14:18Z",
+      "hellaswag": 0.2804222266480781,
+      "last_exit": 0,
+      "started_utc": "2026-12-02T22:57:22Z",
+      "status": "done",
+      "val_loss": 3.237136007905678
+    },
+    "x2-moe": {
+      "attempts": 0,
+      "enabled": false,
+      "failures": 0,
+      "status": "pending"
+    }
+  },
+  "sessions": 16,
+  "updated_utc": "2026-12-03T05:15:32Z",
+  "usd_per_hour": 2.21
+}

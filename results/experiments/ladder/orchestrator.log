@@ -1,0 +1,385 @@
+2026-12-01T19:11:26Z INFO    ##############################################################################
+2026-12-01T19:11:26Z INFO    experiment 'ladder' | stage=data | code 5f6071ff4eea | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-01T19:11:39Z INFO    building dataset 'fineweb-edu-3b': target 3,000,000,000 train + 10,000,000 val tokens from 14 source file(s), 7 worker(s)
+2026-12-01T19:13:40Z INFO      sample/10BT/000_00000.parquet: 726,000 docs -> 742,097,251 train tokens in 118s (6.3M tok/s) | total 742,097,251 / 3,000,000,000
+2026-12-01T19:15:32Z INFO      sample/10BT/001_00000.parquet: 729,000 docs -> 751,222,612 train tokens in 112s (6.7M tok/s) | total 1,493,319,863 / 3,000,000,000
+2026-12-01T19:17:23Z INFO      sample/10BT/002_00000.parquet: 727,000 docs -> 751,366,161 train tokens in 110s (6.8M tok/s) | total 2,244,686,024 / 3,000,000,000
+2026-12-01T19:19:18Z INFO      sample/10BT/003_00000.parquet: 734,000 docs -> 749,837,496 train tokens in 115s (6.5M tok/s) | total 2,994,523,520 / 3,000,000,000
+2026-12-01T19:19:40Z INFO      sample/10BT/004_00000.parquet: 5,251 docs -> 5,477,433 train tokens in 22s (0.3M tok/s) | total 3,000,000,953 / 3,000,000,000
+2026-12-01T19:19:49Z INFO    HellaSwag: tokenised 10042 validation examples
+2026-12-01T19:19:49Z INFO    dataset complete: 3,000,000,953 train / 10,000,241 val tokens in 34 shards
+2026-12-01T19:19:58Z INFO    mirroring dataset file 1/35: val_000_0000.npy (19.1 MB)
+2026-12-01T19:20:00Z INFO    mirroring dataset file 2/35: train_000_0000.npy (190.7 MB)
+2026-12-01T19:20:03Z INFO    mirroring dataset file 3/35: train_000_0001.npy (190.7 MB)
+2026-12-01T19:20:07Z INFO    mirroring dataset file 4/35: train_000_0002.npy (190.7 MB)
+2026-12-01T19:20:11Z INFO    mirroring dataset file 5/35: train_000_0003.npy (190.7 MB)
+2026-12-01T19:20:15Z INFO    mirroring dataset file 6/35: train_000_0004.npy (190.7 MB)
+2026-12-01T19:20:18Z INFO    mirroring dataset file 7/35: train_000_0005.npy (190.7 MB)
+2026-12-01T19:20:22Z INFO    mirroring dataset file 8/35: train_000_0006.npy (190.7 MB)
+2026-12-01T19:20:26Z INFO    mirroring dataset file 9/35: train_000_0007.npy (80.3 MB)
+2026-12-01T19:20:29Z INFO    mirroring dataset file 10/35: train_001_0000.npy (190.7 MB)
+2026-12-01T19:20:33Z INFO    mirroring dataset file 11/35: train_001_0001.npy (190.7 MB)
+2026-12-01T19:20:36Z INFO    mirroring dataset file 12/35: train_001_0002.npy (190.7 MB)
+2026-12-01T19:20:39Z INFO    mirroring dataset file 13/35: train_001_0003.npy (190.7 MB)
+2026-12-01T19:20:44Z INFO    mirroring dataset file 14/35: train_001_0004.npy (190.7 MB)
+2026-12-01T19:20:47Z INFO    mirroring dataset file 15/35: train_001_0005.npy (190.7 MB)
+2026-12-01T19:20:52Z INFO    mirroring dataset file 16/35: train_001_0006.npy (190.7 MB)
+2026-12-01T19:20:55Z INFO    mirroring dataset file 17/35: train_001_0007.npy (97.7 MB)
+2026-12-01T19:20:59Z INFO    mirroring dataset file 18/35: train_002_0000.npy (190.7 MB)
+2026-12-01T19:21:02Z INFO    mirroring dataset file 19/35: train_002_0001.npy (190.7 MB)
+2026-12-01T19:21:06Z INFO    mirroring dataset file 20/35: train_002_0002.npy (190.7 MB)
+2026-12-01T19:21:10Z INFO    mirroring dataset file 21/35: train_002_0003.npy (190.7 MB)
+2026-12-01T19:21:14Z INFO    mirroring dataset file 22/35: train_002_0004.npy (190.7 MB)
+2026-12-01T19:21:17Z INFO    mirroring dataset file 23/35: train_002_0005.npy (190.7 MB)
+2026-12-01T19:21:21Z INFO    mirroring dataset file 24/35: train_002_0006.npy (190.7 MB)
+2026-12-01T19:21:27Z INFO    mirroring dataset file 25/35: train_002_0007.npy (98.0 MB)
+2026-12-01T19:21:30Z INFO    mirroring dataset file 26/35: train_003_0000.npy (190.7 MB)
+2026-12-01T19:21:34Z INFO    mirroring dataset file 27/35: train_003_0001.npy (190.7 MB)
+2026-12-01T19:21:38Z INFO    mirroring dataset file 28/35: train_003_0002.npy (190.7 MB)
+2026-12-01T19:21:42Z INFO    mirroring dataset file 29/35: train_003_0003.npy (190.7 MB)
+2026-12-01T19:21:45Z INFO    mirroring dataset file 30/35: train_003_0004.npy (190.7 MB)
+2026-12-01T19:21:49Z INFO    mirroring dataset file 31/35: train_003_0005.npy (190.7 MB)
+2026-12-01T19:21:52Z INFO    mirroring dataset file 32/35: train_003_0006.npy (190.7 MB)
+2026-12-01T19:21:56Z INFO    mirroring dataset file 33/35: train_003_0007.npy (95.1 MB)
+2026-12-01T19:21:59Z INFO    mirroring dataset file 34/35: train_004_0000.npy (10.4 MB)
+2026-12-01T19:22:00Z INFO    mirroring dataset file 35/35: hellaswag_val.json (9.7 MB)
+2026-12-01T19:22:04Z INFO    dataset mirrored to GCS mirror gs://mgpt-mcr2235/mgpt/data/fineweb-edu-3b
+2026-12-01T19:22:04Z INFO    data stage complete
+2026-12-01T19:51:33Z INFO    ##############################################################################
+2026-12-01T19:51:33Z INFO    experiment 'ladder' | stage=preflight | code 75a493b7cc88 | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-01T19:51:42Z INFO    fetching dataset file 1/35 from mirror: val_000_0000.npy (19.1 MB)
+2026-12-01T19:51:43Z INFO    fetching dataset file 2/35 from mirror: train_000_0000.npy (190.7 MB)
+2026-12-01T19:51:46Z INFO    fetching dataset file 3/35 from mirror: train_000_0001.npy (190.7 MB)
+2026-12-01T19:51:48Z INFO    fetching dataset file 4/35 from mirror: train_000_0002.npy (190.7 MB)
+2026-12-01T19:51:50Z INFO    fetching dataset file 5/35 from mirror: train_000_0003.npy (190.7 MB)
+2026-12-01T19:51:52Z INFO    fetching dataset file 6/35 from mirror: train_000_0004.npy (190.7 MB)
+2026-12-01T19:51:57Z INFO    fetching dataset file 7/35 from mirror: train_000_0005.npy (190.7 MB)
+2026-12-01T19:51:59Z INFO    fetching dataset file 8/35 from mirror: train_000_0006.npy (190.7 MB)
+2026-12-01T19:52:02Z INFO    fetching dataset file 9/35 from mirror: train_000_0007.npy (80.3 MB)
+2026-12-01T19:52:04Z INFO    fetching dataset file 10/35 from mirror: train_001_0000.npy (190.7 MB)
+2026-12-01T19:52:06Z INFO    fetching dataset file 11/35 from mirror: train_001_0001.npy (190.7 MB)
+2026-12-01T19:52:09Z INFO    fetching dataset file 12/35 from mirror: train_001_0002.npy (190.7 MB)
+2026-12-01T19:52:12Z INFO    fetching dataset file 13/35 from mirror: train_001_0003.npy (190.7 MB)
+2026-12-01T19:52:15Z INFO    fetching dataset file 14/35 from mirror: train_001_0004.npy (190.7 MB)
+2026-12-01T19:52:17Z INFO    fetching dataset file 15/35 from mirror: train_001_0005.npy (190.7 MB)
+2026-12-01T19:52:19Z INFO    fetching dataset file 16/35 from mirror: train_001_0006.npy (190.7 MB)
+2026-12-01T19:52:22Z INFO    fetching dataset file 17/35 from mirror: train_001_0007.npy (97.7 MB)
+2026-12-01T19:52:26Z INFO    fetching dataset file 18/35 from mirror: train_002_0000.npy (190.7 MB)
+2026-12-01T19:52:28Z INFO    fetching dataset file 19/35 from mirror: train_002_0001.npy (190.7 MB)
+2026-12-01T19:52:31Z INFO    fetching dataset file 20/35 from mirror: train_002_0002.npy (190.7 MB)
+2026-12-01T19:52:33Z INFO    fetching dataset file 21/35 from mirror: train_002_0003.npy (190.7 MB)
+2026-12-01T19:52:35Z INFO    fetching dataset file 22/35 from mirror: train_002_0004.npy (190.7 MB)
+2026-12-01T19:52:37Z INFO    fetching dataset file 23/35 from mirror: train_002_0005.npy (190.7 MB)
+2026-12-01T19:52:40Z INFO    fetching dataset file 24/35 from mirror: train_002_0006.npy (190.7 MB)
+2026-12-01T19:52:42Z INFO    fetching dataset file 25/35 from mirror: train_002_0007.npy (98.0 MB)
+2026-12-01T19:52:44Z INFO    fetching dataset file 26/35 from mirror: train_003_0000.npy (190.7 MB)
+2026-12-01T19:52:46Z INFO    fetching dataset file 27/35 from mirror: train_003_0001.npy (190.7 MB)
+2026-12-01T19:52:48Z INFO    fetching dataset file 28/35 from mirror: train_003_0002.npy (190.7 MB)
+2026-12-01T19:52:51Z INFO    fetching dataset file 29/35 from mirror: train_003_0003.npy (190.7 MB)
+2026-12-01T19:52:53Z INFO    fetching dataset file 30/35 from mirror: train_003_0004.npy (190.7 MB)
+2026-12-01T19:52:56Z INFO    fetching dataset file 31/35 from mirror: train_003_0005.npy (190.7 MB)
+2026-12-01T19:53:02Z INFO    fetching dataset file 32/35 from mirror: train_003_0006.npy (190.7 MB)
+2026-12-01T19:53:05Z INFO    fetching dataset file 33/35 from mirror: train_003_0007.npy (95.1 MB)
+2026-12-01T19:53:07Z INFO    fetching dataset file 34/35 from mirror: train_004_0000.npy (10.4 MB)
+2026-12-01T19:53:08Z INFO    fetching dataset file 35/35 from mirror: hellaswag_val.json (9.7 MB)
+2026-12-01T19:53:10Z INFO    dataset restored from GCS mirror gs://mgpt-mcr2235/mgpt (fingerprint 8d28073e2c6061c3)
+2026-12-01T19:53:33Z INFO    preflight: dry run of 'r0-baseline' ...
+2026-12-01T19:54:26Z INFO    preflight: dry run of 'r1-rope' ...
+2026-12-01T19:55:17Z INFO    preflight: dry run of 'r2-rmsnorm' ...
+2026-12-01T19:56:05Z INFO    preflight: dry run of 'r3-swiglu' ...
+2026-12-01T19:56:54Z INFO    preflight: dry run of 'r4-mla' ...
+2026-12-01T19:58:00Z INFO    ------------------------------------------------------------------------------
+2026-12-01T19:58:00Z INFO    PREFLIGHT
+2026-12-01T19:58:00Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 75a493b7cc88
+2026-12-01T19:58:00Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-01T19:58:00Z INFO      [PASS] bf16 autocast                supported
+2026-12-01T19:58:00Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-01T19:58:00Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-01T19:58:00Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-01T19:58:00Z INFO      [PASS] disk space                   109.1 GB free, about 14.5 GB needed (largest checkpoint ~1.4 GB)
+2026-12-01T19:58:00Z INFO      [PASS] dry run: r0-baseline         124,439,808 params, 176,545 tok/s, micro-batch 32, compiled=True, peak GPU memory 21.6 GB -> 3h08m of training
+2026-12-01T19:58:00Z INFO      [PASS] dry run: r1-rope             123,653,376 params, 164,617 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.3 GB -> 3h22m of training
+2026-12-01T19:58:00Z INFO      [PASS] dry run: r2-rmsnorm          123,634,176 params, 167,154 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.3 GB -> 3h19m of training
+2026-12-01T19:58:00Z INFO      [PASS] dry run: r3-swiglu           123,646,464 params, 163,448 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.3 GB -> 3h23m of training
+2026-12-01T19:58:00Z INFO      [PASS] dry run: r4-mla              118,612,992 params, 136,693 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.0 GB -> 4h03m of training
+2026-12-01T19:58:00Z INFO      [PASS] cost projection              remaining runs: ~18h41m x $2.21/h = $41.32; already spent $0.66; projected total $41.98 of the $85.00 cap
+2026-12-01T19:58:00Z INFO    PREFLIGHT RESULT: PASSED (13 checks, 0 warnings, 0 failures)
+2026-12-01T19:58:00Z INFO    ------------------------------------------------------------------------------
+2026-12-01T19:58:00Z INFO    preflight stage complete: everything is ready for the real run
+2026-12-01T20:21:18Z INFO    ##############################################################################
+2026-12-01T20:21:18Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-01T20:22:04Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-01T20:22:31Z INFO    preflight: dry run of 'r0-baseline' ...
+2026-12-01T20:23:23Z INFO    preflight: dry run of 'r1-rope' ...
+2026-12-01T20:24:12Z INFO    preflight: dry run of 'r2-rmsnorm' ...
+2026-12-01T20:24:57Z INFO    preflight: dry run of 'r3-swiglu' ...
+2026-12-01T20:25:44Z INFO    preflight: dry run of 'r4-mla' ...
+2026-12-01T20:26:46Z INFO    preflight: dry run of 'x1-baseline-seed2' ...
+2026-12-01T20:27:06Z INFO    ------------------------------------------------------------------------------
+2026-12-01T20:27:06Z INFO    PREFLIGHT
+2026-12-01T20:27:06Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-01T20:27:06Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-01T20:27:06Z INFO      [PASS] bf16 autocast                supported
+2026-12-01T20:27:06Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-01T20:27:06Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-01T20:27:06Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-01T20:27:06Z INFO      [PASS] disk space                   102.5 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-01T20:27:06Z INFO      [PASS] dry run: r0-baseline         124,439,808 params, 173,663 tok/s, micro-batch 32, compiled=True, peak GPU memory 21.6 GB -> 4h47m of training
+2026-12-01T20:27:06Z INFO      [PASS] dry run: r1-rope             123,653,376 params, 162,632 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.3 GB -> 5h07m of training
+2026-12-01T20:27:06Z INFO      [PASS] dry run: r2-rmsnorm          123,634,176 params, 164,705 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.3 GB -> 5h03m of training
+2026-12-01T20:27:06Z INFO      [PASS] dry run: r3-swiglu           123,646,464 params, 161,621 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.3 GB -> 5h09m of training
+2026-12-01T20:27:06Z INFO      [PASS] dry run: r4-mla              118,612,992 params, 135,551 tok/s, micro-batch 32, compiled=True, peak GPU memory 23.0 GB -> 6h08m of training
+2026-12-01T20:27:06Z INFO      [PASS] dry run: x1-baseline-seed2   124,439,808 params, 173,538 tok/s, micro-batch 32, compiled=True, peak GPU memory 21.6 GB -> 4h48m of training
+2026-12-01T20:27:06Z WARNING   [WARN] cost projection              remaining runs: ~33h34m x $2.21/h = $74.21; already spent $0.94; projected total $75.15 of the $85.00 cap
+2026-12-01T20:27:06Z WARNING          -> less than 15% headroom: a single retry could hit the cap
+2026-12-01T20:27:06Z INFO    PREFLIGHT RESULT: PASSED (14 checks, 1 warnings, 0 failures)
+2026-12-01T20:27:06Z INFO    ------------------------------------------------------------------------------
+2026-12-01T20:27:11Z INFO    >>> run 'r0-baseline' (attempt 1, 0 failure(s) so far)
+2026-12-01T22:28:58Z INFO    ##############################################################################
+2026-12-01T22:28:58Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-01T22:29:36Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-01T22:30:02Z INFO    ------------------------------------------------------------------------------
+2026-12-01T22:30:02Z INFO    PREFLIGHT
+2026-12-01T22:30:02Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-01T22:30:02Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-01T22:30:02Z INFO      [PASS] bf16 autocast                supported
+2026-12-01T22:30:02Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-01T22:30:02Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-01T22:30:02Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-01T22:30:02Z INFO      [PASS] disk space                   99.7 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-01T22:30:02Z INFO      [PASS] dry run: r0-baseline         173,663 tok/s (measured on an earlier boot); 39% of this run is already done
+2026-12-01T22:30:02Z INFO      [PASS] dry run: r1-rope             162,632 tok/s (measured on an earlier boot)
+2026-12-01T22:30:02Z INFO      [PASS] dry run: r2-rmsnorm          164,705 tok/s (measured on an earlier boot)
+2026-12-01T22:30:02Z INFO      [PASS] dry run: r3-swiglu           161,621 tok/s (measured on an earlier boot)
+2026-12-01T22:30:02Z INFO      [PASS] dry run: r4-mla              135,551 tok/s (measured on an earlier boot)
+2026-12-01T22:30:02Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot)
+2026-12-01T22:30:02Z WARNING   [WARN] cost projection              remaining runs: ~31h32m x $2.21/h = $69.70; already spent $5.42; projected total $75.12 of the $85.00 cap
+2026-12-01T22:30:02Z WARNING          -> less than 15% headroom: a single retry could hit the cap
+2026-12-01T22:30:02Z INFO    PREFLIGHT RESULT: PASSED (14 checks, 1 warnings, 0 failures)
+2026-12-01T22:30:02Z INFO    ------------------------------------------------------------------------------
+2026-12-01T22:30:06Z INFO    >>> run 'r0-baseline' (attempt 2, 0 failure(s) so far)
+2026-12-02T01:21:35Z INFO    <<< run 'r0-baseline' done: val loss 3.2300
+2026-12-02T01:21:37Z INFO    >>> run 'r1-rope' (attempt 1, 0 failure(s) so far)
+2026-12-02T06:22:59Z INFO    <<< run 'r1-rope' done: val loss 3.1662
+2026-12-02T06:23:01Z INFO    >>> run 'r2-rmsnorm' (attempt 1, 0 failure(s) so far)
+2026-12-02T11:20:37Z INFO    <<< run 'r2-rmsnorm' done: val loss 3.1668
+2026-12-02T11:20:39Z INFO    >>> run 'r3-swiglu' (attempt 1, 0 failure(s) so far)
+2026-12-02T16:25:05Z INFO    <<< run 'r3-swiglu' done: val loss 3.1662
+2026-12-02T16:25:07Z INFO    >>> run 'r4-mla' (attempt 1, 0 failure(s) so far)
+                                                                 2026-12-02T21:42:22Z INFO    ##############################################################################
+2026-12-02T21:42:22Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-02T21:43:02Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-02T21:43:25Z INFO    ------------------------------------------------------------------------------
+2026-12-02T21:43:25Z INFO    PREFLIGHT
+2026-12-02T21:43:25Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-02T21:43:25Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-02T21:43:25Z INFO      [PASS] bf16 autocast                supported
+2026-12-02T21:43:25Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-02T21:43:25Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-02T21:43:25Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-02T21:43:25Z INFO      [PASS] disk space                   94.2 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-02T21:43:25Z INFO      [PASS] dry run: r4-mla              135,551 tok/s (measured on an earlier boot); 85% of this run is already done
+2026-12-02T21:43:25Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot)
+2026-12-02T21:43:25Z INFO      [PASS] cost projection              remaining runs: ~6h10m x $2.21/h = $13.63; already spent $56.69; projected total $70.32 of the $85.00 cap
+2026-12-02T21:43:25Z INFO    PREFLIGHT RESULT: PASSED (10 checks, 0 warnings, 0 failures)
+2026-12-02T21:43:25Z INFO    ------------------------------------------------------------------------------
+2026-12-02T21:43:29Z INFO    >>> run 'r4-mla' (attempt 2, 0 failure(s) so far)
+2026-12-02T21:49:15Z INFO    ##############################################################################
+2026-12-02T21:49:15Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-02T21:49:21Z WARNING the previous session ended uncleanly without progress (1 in a row)
+2026-12-02T21:50:05Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-02T21:50:28Z INFO    ------------------------------------------------------------------------------
+2026-12-02T21:50:28Z INFO    PREFLIGHT
+2026-12-02T21:50:28Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-02T21:50:28Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-02T21:50:28Z INFO      [PASS] bf16 autocast                supported
+2026-12-02T21:50:28Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-02T21:50:28Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-02T21:50:28Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-02T21:50:28Z INFO      [PASS] disk space                   94.2 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-02T21:50:28Z INFO      [PASS] dry run: r4-mla              135,551 tok/s (measured on an earlier boot); 85% of this run is already done
+2026-12-02T21:50:28Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot)
+2026-12-02T21:50:28Z INFO      [PASS] cost projection              remaining runs: ~6h10m x $2.21/h = $13.63; already spent $56.85; projected total $70.48 of the $85.00 cap
+2026-12-02T21:50:28Z INFO    PREFLIGHT RESULT: PASSED (10 checks, 0 warnings, 0 failures)
+2026-12-02T21:50:28Z INFO    ------------------------------------------------------------------------------
+2026-12-02T21:50:32Z INFO    >>> run 'r4-mla' (attempt 3, 0 failure(s) so far)
+2026-12-02T21:53:30Z INFO    ##############################################################################
+2026-12-02T21:53:30Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-02T21:53:35Z WARNING the previous session ended uncleanly without progress (2 in a row)
+2026-12-02T21:54:09Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-02T21:54:32Z INFO    ------------------------------------------------------------------------------
+2026-12-02T21:54:32Z INFO    PREFLIGHT
+2026-12-02T21:54:32Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-02T21:54:32Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-02T21:54:32Z INFO      [PASS] bf16 autocast                supported
+2026-12-02T21:54:32Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-02T21:54:32Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-02T21:54:32Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-02T21:54:32Z INFO      [PASS] disk space                   94.2 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-02T21:54:32Z INFO      [PASS] dry run: r4-mla              135,551 tok/s (measured on an earlier boot); 85% of this run is already done
+2026-12-02T21:54:32Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot)
+2026-12-02T21:54:32Z INFO      [PASS] cost projection              remaining runs: ~6h10m x $2.21/h = $13.63; already spent $56.93; projected total $70.56 of the $85.00 cap
+2026-12-02T21:54:32Z INFO    PREFLIGHT RESULT: PASSED (10 checks, 0 warnings, 0 failures)
+2026-12-02T21:54:32Z INFO    ------------------------------------------------------------------------------
+2026-12-02T21:54:35Z INFO    >>> run 'r4-mla' (attempt 4, 0 failure(s) so far)
+2026-12-02T22:19:25Z INFO    ##############################################################################
+2026-12-02T22:19:25Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-02T22:20:17Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-02T22:20:40Z INFO    ------------------------------------------------------------------------------
+2026-12-02T22:20:40Z INFO    PREFLIGHT
+2026-12-02T22:20:40Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-02T22:20:40Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-02T22:20:40Z INFO      [PASS] bf16 autocast                supported
+2026-12-02T22:20:40Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-02T22:20:40Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-02T22:20:40Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-02T22:20:40Z INFO      [PASS] disk space                   94.2 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-02T22:20:40Z INFO      [PASS] dry run: r4-mla              135,551 tok/s (measured on an earlier boot); 91% of this run is already done
+2026-12-02T22:20:40Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot)
+2026-12-02T22:20:40Z INFO      [PASS] cost projection              remaining runs: ~5h47m x $2.21/h = $12.80; already spent $57.81; projected total $70.62 of the $85.00 cap
+2026-12-02T22:20:40Z INFO    PREFLIGHT RESULT: PASSED (10 checks, 0 warnings, 0 failures)
+2026-12-02T22:20:40Z INFO    ------------------------------------------------------------------------------
+2026-12-02T22:20:45Z INFO    >>> run 'r4-mla' (attempt 5, 0 failure(s) so far)
+2026-12-02T22:57:21Z INFO    <<< run 'r4-mla' done: val loss 3.1798
+2026-12-02T22:57:24Z INFO    >>> run 'x1-baseline-seed2' (attempt 1, 0 failure(s) so far)
+2026-12-02T23:54:07Z INFO    ##############################################################################
+2026-12-02T23:54:07Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-02T23:54:46Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-02T23:55:08Z INFO    ------------------------------------------------------------------------------
+2026-12-02T23:55:08Z INFO    PREFLIGHT
+2026-12-02T23:55:08Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-02T23:55:08Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-02T23:55:08Z INFO      [PASS] bf16 autocast                supported
+2026-12-02T23:55:08Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-02T23:55:08Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-02T23:55:08Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-02T23:55:08Z INFO      [PASS] disk space                   92.7 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-02T23:55:08Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 18% of this run is already done
+2026-12-02T23:55:08Z INFO      [PASS] cost projection              remaining runs: ~4h14m x $2.21/h = $9.39; already spent $61.22; projected total $70.60 of the $85.00 cap
+2026-12-02T23:55:08Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-02T23:55:08Z INFO    ------------------------------------------------------------------------------
+2026-12-02T23:55:12Z INFO    >>> run 'x1-baseline-seed2' (attempt 2, 0 failure(s) so far)
+2026-12-03T00:55:21Z INFO    ##############################################################################
+2026-12-03T00:55:21Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T00:56:13Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T00:56:34Z INFO    ------------------------------------------------------------------------------
+2026-12-03T00:56:34Z INFO    PREFLIGHT
+2026-12-03T00:56:34Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T00:56:34Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T00:56:34Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T00:56:34Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T00:56:34Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T00:56:34Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T00:56:34Z INFO      [PASS] disk space                   92.7 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T00:56:34Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 36% of this run is already done
+2026-12-03T00:56:34Z INFO      [PASS] cost projection              remaining runs: ~3h18m x $2.21/h = $7.31; already spent $63.41; projected total $70.72 of the $85.00 cap
+2026-12-03T00:56:34Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-03T00:56:34Z INFO    ------------------------------------------------------------------------------
+2026-12-03T00:56:38Z INFO    >>> run 'x1-baseline-seed2' (attempt 3, 0 failure(s) so far)
+2026-12-03T01:05:58Z INFO    ##############################################################################
+2026-12-03T01:05:58Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T01:06:03Z WARNING the previous session ended uncleanly without progress (1 in a row)
+2026-12-03T01:06:37Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T01:06:59Z INFO    ------------------------------------------------------------------------------
+2026-12-03T01:06:59Z INFO    PREFLIGHT
+2026-12-03T01:06:59Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T01:06:59Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T01:06:59Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T01:06:59Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T01:06:59Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T01:06:59Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T01:06:59Z INFO      [PASS] disk space                   92.7 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T01:06:59Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 36% of this run is already done
+2026-12-03T01:06:59Z INFO      [PASS] cost projection              remaining runs: ~3h18m x $2.21/h = $7.31; already spent $63.70; projected total $71.01 of the $85.00 cap
+2026-12-03T01:06:59Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-03T01:06:59Z INFO    ------------------------------------------------------------------------------
+2026-12-03T01:07:02Z INFO    >>> run 'x1-baseline-seed2' (attempt 4, 0 failure(s) so far)
+2026-12-03T01:39:45Z INFO    ##############################################################################
+2026-12-03T01:39:45Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T01:40:36Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T01:40:58Z INFO    ------------------------------------------------------------------------------
+2026-12-03T01:40:58Z INFO    PREFLIGHT
+2026-12-03T01:40:58Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T01:40:58Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T01:40:58Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T01:40:58Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T01:40:58Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T01:40:58Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T01:40:58Z INFO      [PASS] disk space                   92.6 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T01:40:58Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 44% of this run is already done
+2026-12-03T01:40:58Z INFO      [PASS] cost projection              remaining runs: ~2h55m x $2.21/h = $6.47; already spent $64.85; projected total $71.32 of the $85.00 cap
+2026-12-03T01:40:58Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-03T01:40:58Z INFO    ------------------------------------------------------------------------------
+2026-12-03T01:41:02Z INFO    >>> run 'x1-baseline-seed2' (attempt 5, 0 failure(s) so far)
+2026-12-03T02:14:21Z INFO    ##############################################################################
+2026-12-03T02:14:21Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T02:15:12Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T02:15:33Z INFO    ------------------------------------------------------------------------------
+2026-12-03T02:15:33Z INFO    PREFLIGHT
+2026-12-03T02:15:33Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T02:15:33Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T02:15:33Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T02:15:33Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T02:15:33Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T02:15:33Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T02:15:33Z INFO      [PASS] disk space                   92.6 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T02:15:33Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 51% of this run is already done
+2026-12-03T02:15:33Z INFO      [PASS] cost projection              remaining runs: ~2h33m x $2.21/h = $5.64; already spent $66.03; projected total $71.68 of the $85.00 cap
+2026-12-03T02:15:33Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-03T02:15:33Z INFO    ------------------------------------------------------------------------------
+2026-12-03T02:15:36Z INFO    >>> run 'x1-baseline-seed2' (attempt 6, 0 failure(s) so far)
+2026-12-03T03:34:30Z INFO    ##############################################################################
+2026-12-03T03:34:30Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T03:35:08Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T03:35:30Z INFO    ------------------------------------------------------------------------------
+2026-12-03T03:35:30Z INFO    PREFLIGHT
+2026-12-03T03:35:30Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T03:35:30Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T03:35:30Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T03:35:30Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T03:35:30Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T03:35:30Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T03:35:30Z INFO      [PASS] disk space                   92.6 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T03:35:30Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 76% of this run is already done
+2026-12-03T03:35:30Z INFO      [PASS] cost projection              remaining runs: ~1h13m x $2.21/h = $2.73; already spent $68.94; projected total $71.67 of the $85.00 cap
+2026-12-03T03:35:30Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-03T03:35:30Z INFO    ------------------------------------------------------------------------------
+2026-12-03T03:35:33Z INFO    >>> run 'x1-baseline-seed2' (attempt 7, 0 failure(s) so far)
+2026-12-03T04:18:59Z INFO    ##############################################################################
+2026-12-03T04:18:59Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T04:19:49Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T04:20:10Z INFO    ------------------------------------------------------------------------------
+2026-12-03T04:20:10Z INFO    PREFLIGHT
+2026-12-03T04:20:10Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T04:20:10Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T04:20:10Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T04:20:10Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T04:20:10Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T04:20:10Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T04:20:10Z INFO      [PASS] disk space                   92.6 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T04:20:10Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 87% of this run is already done
+2026-12-03T04:20:10Z INFO      [PASS] cost projection              remaining runs: ~39m38s x $2.21/h = $1.46; already spent $70.51; projected total $71.97 of the $85.00 cap
+2026-12-03T04:20:10Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 0 warnings, 0 failures)
+2026-12-03T04:20:10Z INFO    ------------------------------------------------------------------------------
+2026-12-03T04:20:14Z INFO    >>> run 'x1-baseline-seed2' (attempt 8, 0 failure(s) so far)
+2026-12-03T04:55:03Z INFO    ##############################################################################
+2026-12-03T04:55:03Z INFO    experiment 'ladder' | stage=all | code 871a63beeb9e | work dir /opt/mgpt/work | mirror: GCS mirror gs://mgpt-mcr2235/mgpt
+2026-12-03T04:55:54Z INFO    dataset OK on disk: /opt/mgpt/work/data/fineweb-edu-3b (3,000,000,953 train tokens, fingerprint 8d28073e2c6061c3)
+2026-12-03T04:56:16Z INFO    ------------------------------------------------------------------------------
+2026-12-03T04:56:16Z INFO    PREFLIGHT
+2026-12-03T04:56:16Z INFO      [PASS] python / torch               python 3.12.14, torch 2.14.1+cu126, code 871a63beeb9e
+2026-12-03T04:56:16Z INFO      [PASS] GPU                          NVIDIA A100-SXM4-40GB, 39.5 GB, CUDA runtime 12.6
+2026-12-03T04:56:16Z INFO      [PASS] bf16 autocast                supported
+2026-12-03T04:56:16Z INFO      [PASS] mirror                       GCS mirror gs://mgpt-mcr2235/mgpt: write / read / delete round trip OK
+2026-12-03T04:56:16Z INFO      [PASS] dataset                      3,000,000,953 train / 10,000,241 val tokens, fingerprint 8d28073e2c6061c3, all checksums verified
+2026-12-03T04:56:16Z INFO      [PASS] HellaSwag                    tokenised validation set present
+2026-12-03T04:56:16Z INFO      [PASS] disk space                   92.6 GB free, about 15.9 GB needed (largest checkpoint ~1.4 GB)
+2026-12-03T04:56:16Z INFO      [PASS] dry run: x1-baseline-seed2   173,538 tok/s (measured on an earlier boot); 94% of this run is already done
+2026-12-03T04:56:16Z WARNING   [WARN] cost projection              remaining runs: ~17m17s x $2.21/h = $0.64; already spent $71.72; projected total $72.35 of the $85.00 cap
+2026-12-03T04:56:16Z WARNING          -> less than 15% headroom: a single retry could hit the cap
+2026-12-03T04:56:16Z INFO    PREFLIGHT RESULT: PASSED (9 checks, 1 warnings, 0 failures)
+2026-12-03T04:56:16Z INFO    ------------------------------------------------------------------------------
+2026-12-03T04:56:19Z INFO    >>> run 'x1-baseline-seed2' (attempt 9, 0 failure(s) so far)
+2026-12-03T05:14:27Z INFO    <<< run 'x1-baseline-seed2' done: val loss 3.2371
+2026-12-03T05:14:28Z INFO    evaluating OpenAI GPT-2 (124M) as the reference point ...
+2026-12-03T05:15:32Z INFO    report written to /opt/mgpt/work/experiments/ladder/summary.md (6 finished run(s))

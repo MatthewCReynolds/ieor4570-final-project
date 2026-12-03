@@ -1,0 +1,14 @@
+{
+  "data_fingerprint": "8d28073e2c6061c3",
+  "evaluated_utc": "2026-12-03T05:15:09Z",
+  "hellaswag": {
+    "accuracy": 0.29506074487153955,
+    "correct": 2963,
+    "n": 10042,
+    "stderr": 0.004551153215314144
+  },
+  "model": "openai-gpt2-124M",
+  "params": 124439808,
+  "val_loss": 3.2897891949459765,
+  "val_tokens": 9999360
+}
