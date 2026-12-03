@@ -3,7 +3,8 @@
 #
 #   cloud/fetch_results.sh                      the real experiment -> results/experiments/<name>/
 #   cloud/fetch_results.sh --stage rehearsal    the rehearsal
-#   cloud/fetch_results.sh --with-checkpoints   also download the final model checkpoints (~1.5 GB per run)
+#   cloud/fetch_results.sh --with-checkpoints   also download the final model checkpoints (~1.5 GB per run),
+#                                               checked against the bucket's checksums and ready to load locally
 #
 # Read-only on the cloud side. Can be run while training is still going
 # (you get whatever has been mirrored so far) and re-run later.
@@ -24,6 +25,10 @@ object_exists "$SRC/experiment_state.json" \
 mkdir -p "$DEST"
 if has_flag --with-checkpoints "$@"; then
   run gc storage rsync --recursive "$SRC" "$DEST"
+  # The bucket records checksums in each INDEX.json, not in the sidecar files the loader requires: check
+  # every copied checkpoint against its index and write the sidecar, so mgpt.position_loss can load it here.
+  (cd "$REPO_DIR" && uv run --quiet python -m mgpt.mirror --adopt-checkpoints "$DEST"/runs/*/checkpoints) \
+    || die "some downloaded checkpoints do not match the bucket's checksums (listed above). Run this again to re-fetch."
 else
   run gc storage rsync --recursive --exclude '.*\.pt$' "$SRC" "$DEST"
 fi

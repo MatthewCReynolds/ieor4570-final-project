@@ -436,6 +436,58 @@ def _read_index(mirror: Mirror, key_dir: str) -> list[dict]:
     return [e for e in entries if isinstance(e, dict) and {"name", "step", "sha256"} <= set(e)]
 
 
+def adopt_copied_checkpoints(ckpt_dir: Path) -> tuple[list[Path], list[str]]:
+    """Make checkpoints copied straight out of the bucket loadable here (used by cloud/fetch_results.sh).
+
+    The bucket keeps checksums in ``INDEX.json``, not in per-file sidecars, and a
+    checkpoint without a sidecar is treated as not existing. Each listed file is
+    re-hashed against the index before its sidecar is written, so a damaged
+    download still fails to load. Returns (adopted paths, problems).
+    """
+    ckpt_dir = Path(ckpt_dir)
+    raw = read_json(ckpt_dir / INDEX_NAME)
+    entries = raw.get("checkpoints") if isinstance(raw, dict) else None
+    if not isinstance(entries, list):
+        return [], ([f"{ckpt_dir / INDEX_NAME}: missing or unreadable"] if ckpt_dir.is_dir() else [])
+    adopted, problems = [], []
+    for entry in entries:
+        if not (isinstance(entry, dict) and {"name", "step", "sha256"} <= set(entry)):
+            continue
+        path = ckpt_dir / str(entry["name"])
+        if not path.is_file():
+            continue  # fetched without --with-checkpoints, or rotated away since
+        old = read_json(sidecar_path(path))
+        if isinstance(old, dict) and old.get("sha256") == entry["sha256"] and old.get("size") == path.stat().st_size:
+            adopted.append(path)
+            continue
+        digest = sha256_file(path)
+        if digest != entry["sha256"]:
+            problems.append(f"{path}: sha256 does not match the bucket's index (damaged download; fetch again)")
+            continue
+        atomic_write_json(sidecar_path(path), {"sha256": digest, "size": path.stat().st_size, "step": int(entry["step"]),
+                                               "saved_utc": utc_now(), "restored_from": f"copy checked against {INDEX_NAME}"})
+        adopted.append(path)
+    return adopted, problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Mirror utilities run on the laptop.")
+    parser.add_argument("--adopt-checkpoints", nargs="+", metavar="CKPT_DIR", required=True,
+                        help="checkpoint folders copied from the bucket: verify against INDEX.json, write sidecars")
+    args = parser.parse_args(argv)
+    total, failed = 0, []
+    for d in args.adopt_checkpoints:
+        adopted, problems = adopt_copied_checkpoints(Path(d))
+        total += len(adopted)
+        failed += problems
+    for p in failed:
+        print(f"PROBLEM: {p}")
+    print(f"{total} checkpoint(s) verified against the bucket's index and ready to load")
+    return 1 if failed else 0
+
+
 def remote_latest_step(mirror: Mirror, key_dir: str) -> int:
     """Step of the newest checkpoint on the mirror, or -1 if there is none."""
     entries = _read_index(mirror, key_dir)
@@ -512,3 +564,9 @@ def fetch_latest_checkpoint(
         )
         return dst
     return None
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(main())

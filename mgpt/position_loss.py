@@ -34,10 +34,16 @@ Why the numbers can be trusted:
   in-range part of the *same* windows is the reference, so the comparison is
   again paired.
 
-Needs the checkpoints on the machine it runs on: after a cloud run, fetch them
-with ``cloud/fetch_results.sh --with-checkpoints`` (about 1.5 GB per run), or
-run this on the VM. Runs on CPU, slowly; a GPU makes the full split a few
-minutes per run.
+Needs the checkpoints and the dataset on the machine it runs on. After a cloud
+run, on the laptop:
+
+    cloud/fetch_results.sh --with-checkpoints     # ~1.5 GB per run, checked and made loadable
+    gcloud storage rsync --recursive gs://<bucket>/<prefix>/data/<data name> results/data/<data name>
+    uv run python -m mgpt.position_loss --experiment configs/ladder.yaml --work-dir results --device mps --extrapolate 2
+
+(The whole dataset is needed, not just the validation shard, because it is
+opened with its manifest; ``results/data/`` is git-ignored.) Runs on CPU,
+slowly; Apple's ``mps`` or a CUDA GPU makes the full split minutes per run.
 """
 
 from __future__ import annotations

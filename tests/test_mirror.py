@@ -97,6 +97,42 @@ def test_bad_json_raises_instead_of_looking_empty(mirror):
 # ---------------------------------------------------------------------------
 
 
+def test_checkpoints_copied_out_of_the_bucket_become_loadable_only_if_they_match(tmp_path):
+    """cloud/fetch_results.sh copies the bucket's files as they are: checkpoints plus INDEX.json, no sidecars.
+    Without adoption the loader treats them as absent; adoption must re-check every byte first."""
+    import shutil
+
+    from mgpt.checkpoint import load_latest_valid
+    from mgpt.mirror import adopt_copied_checkpoints
+    from mgpt.mirror import main as mirror_main
+
+    bucket = DirMirror(tmp_path / "bucket")
+    for step in (100, 200):
+        push_checkpoint(bucket, save_checkpoint(tmp_path / "vm", step, payload(step), keep_last=3), "k", keep_remote=2)
+    copied = tmp_path / "laptop" / "checkpoints"
+    shutil.copytree(tmp_path / "bucket" / "k", copied)
+    assert not list_checkpoints(copied), "no sidecars: nothing counts as a checkpoint yet"
+
+    adopted, problems = adopt_copied_checkpoints(copied)
+    assert problems == [] and [p.name for p in adopted] == [checkpoint_name(100), checkpoint_name(200)]
+    loaded, path = load_latest_valid(copied)
+    assert loaded["step"] == 200 and path.name == checkpoint_name(200)
+    assert adopt_copied_checkpoints(copied)[1] == [], "running it again is harmless"
+
+    # A damaged download is refused, and the loader falls back to the good older copy.
+    damaged = tmp_path / "laptop2" / "checkpoints"
+    shutil.copytree(tmp_path / "bucket" / "k", damaged)
+    newest = damaged / checkpoint_name(200)
+    raw = bytearray(newest.read_bytes())
+    raw[len(raw) // 2] ^= 0xFF
+    newest.write_bytes(bytes(raw))
+    adopted, problems = adopt_copied_checkpoints(damaged)
+    assert [p.name for p in adopted] == [checkpoint_name(100)] and len(problems) == 1 and "sha256" in problems[0]
+    assert load_latest_valid(damaged)[0]["step"] == 100
+    assert mirror_main(["--adopt-checkpoints", str(copied), str(damaged)]) == 1
+    assert mirror_main(["--adopt-checkpoints", str(copied), str(tmp_path / "no-such-run")]) == 0
+
+
 def test_push_then_fetch_on_a_fresh_machine(mirror, tmp_path):
     local = tmp_path / "ckpts"
     for step in (100, 200, 300):

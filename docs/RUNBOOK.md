@@ -398,6 +398,18 @@ Open `results/experiments/ladder/summary.md` (the table), `val_loss_vs_tokens.pn
 `val_loss_vs_time.png` and `final_val_loss.png`. Each run's folder has its full `metrics.jsonl`, `train.log`
 and `samples.txt`. `docs/EXPERIMENT_DESIGN.md` explains how to read the table and what it cannot tell you.
 
+Loss by position (`mgpt.position_loss`) runs on the laptop, from the checkpoints and a local copy of the
+dataset (6 GB; about $0.70 of download from the bucket). On an M-series Mac it takes about 3.5 hours for the
+full ladder:
+
+```bash
+cloud/fetch_results.sh --with-checkpoints     # checks each checkpoint against the bucket and makes it loadable
+gcloud storage rsync --recursive gs://<bucket>/mgpt/data/fineweb-edu-3b results/data/fineweb-edu-3b
+caffeinate -i uv run python -m mgpt.position_loss --experiment configs/ladder.yaml --work-dir results --device mps --extrapolate 2
+```
+
+Output goes to `results/experiments/ladder/position_loss/`. Do this before deleting the bucket.
+
 When you are sure you have what you need:
 
 ```bash

@@ -8,6 +8,7 @@ and shutdown decisions, and that paths with spaces survive.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import signal
@@ -549,7 +550,8 @@ def _fake_finished_experiment(cloud: Cloud, name: str = "ladder") -> Path:
     (run / "result.json").write_text(json.dumps({"status": "complete", "val_loss": 3.4}))
     (run / "status.json").write_text(json.dumps({"state": "complete", "step": 7630, "percent": 100.0}))
     (run / "checkpoints" / "ckpt_000007630.pt").write_bytes(b"x" * 1000)
-    (run / "checkpoints" / "INDEX.json").write_text("{}")
+    (run / "checkpoints" / "INDEX.json").write_text(json.dumps({"checkpoints": [
+        {"name": "ckpt_000007630.pt", "step": 7630, "sha256": hashlib.sha256(b"x" * 1000).hexdigest(), "size": 1000}]}))
     return exp
 
 
@@ -582,7 +584,22 @@ def test_fetch_results_skips_checkpoints_unless_asked(cloud, tmp_path):
     assert "3.4000" in (dest / "summary.md").read_text(), "the report is rebuilt locally from what was fetched"
     assert "Results: ladder" in out.stdout
     out = cloud.run("fetch_results.sh", "--with-checkpoints", RESULTS_DIR=results)
-    assert out.returncode == 0 and (dest / "runs" / "r0-baseline" / "checkpoints" / "ckpt_000007630.pt").exists()
+    ckpts = dest / "runs" / "r0-baseline" / "checkpoints"
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert (ckpts / "ckpt_000007630.pt").exists()
+    # Checked against the bucket's INDEX.json and given the sidecar the loader requires.
+    assert json.loads((ckpts / "ckpt_000007630.pt.sha256").read_text())["step"] == 7630
+    assert "1 checkpoint(s) verified" in out.stdout
+
+
+def test_fetch_results_refuses_checkpoints_that_do_not_match_the_bucket_index(cloud, tmp_path):
+    exp = _fake_finished_experiment(cloud)
+    (exp / "runs" / "r0-baseline" / "checkpoints" / "ckpt_000007630.pt").write_bytes(b"y" * 1000)
+    results = tmp_path / "results"
+    out = cloud.run("fetch_results.sh", "--with-checkpoints", RESULTS_DIR=results)
+    assert out.returncode != 0 and "do not match" in out.stderr
+    assert not (results / "experiments" / "ladder" / "runs" / "r0-baseline" / "checkpoints"
+                / "ckpt_000007630.pt.sha256").exists()
 
 
 def test_fetch_results_with_nothing_there(cloud):

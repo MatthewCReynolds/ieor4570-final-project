@@ -9,6 +9,8 @@ __pycache__/
 # Results worth keeping are copied into results/ by cloud/fetch_results.sh.
 work/
 results/**/checkpoints/
+# A local copy of the token dataset, for post-hoc analysis with --work-dir results (mgpt.position_loss).
+results/data/
 *.pt
 *.npy
 *.parquet
