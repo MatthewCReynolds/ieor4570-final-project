@@ -221,3 +221,19 @@ def test_nothing_to_score_is_an_error_not_an_empty_report(experiment):
 def test_unknown_run_name_is_a_config_error(experiment):
     path, _, paths, _ = experiment
     assert main(["--experiment", str(path), "--work-dir", str(paths.work_dir), "--runs", "r9-nope"]) != 0
+
+
+def test_figures_draw_inside_a_notebook_that_sets_its_own_backend(tmp_path):
+    """Colab exports MPLBACKEND=module://matplotlib_inline.backend_inline, which this environment does not
+    have. That crashed the first real run after all the scoring was done. A fresh process is needed: once
+    matplotlib is imported, the variable is no longer read."""
+    import os
+    import subprocess
+    import sys
+
+    code = ("from pathlib import Path; from mgpt.report import pyplot; plt = pyplot(); "
+            f"fig = plt.figure(); fig.savefig(Path({str(tmp_path)!r}) / 'ok.png')")
+    env = {**os.environ, "MPLBACKEND": "module://matplotlib_inline.backend_inline"}
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert (tmp_path / "ok.png").exists()

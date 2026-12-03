@@ -352,12 +352,9 @@ def _smooth(y: np.ndarray, x: np.ndarray, per_decade: int = 24) -> tuple[np.ndar
 
 
 def write_figures(summary: dict, diffs_by_position: dict[str, tuple[np.ndarray, np.ndarray]], out_dir: Path) -> list[Path]:
-    import matplotlib
+    from mgpt.report import INK, INK_2, MUTED, SERIES, SURFACE, _style, pyplot
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    from mgpt.report import INK, INK_2, MUTED, SERIES, SURFACE, _style
+    plt = pyplot()
 
     plt.rcParams["font.family"] = ["Helvetica Neue", "Arial", "DejaVu Sans"]
     written = []

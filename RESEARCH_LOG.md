@@ -10,6 +10,95 @@ Negative results and dead ends go in. A discarded idea that is written down does
 
 ---
 
+## 2026-12-03 (later) — Loss by position: RoPE's gain needs only ~32 tokens of context; nothing extrapolates
+
+Results: `results/experiments/ladder/position_loss/` (`position_loss.md`, `.csv`, `.json`). The two figures
+are missing; see Method.
+
+### Method
+
+**Where it ran.** `mgpt.position_loss` on the six final checkpoints: the whole validation split (9,765
+windows of 1,024 tokens), plus the four RoPE runs on 2,048-token windows.
+
+- On Matthew's M4 Mac (`--device mps`) it measured ~8 windows/s, which projects to ~3.5 h. It was stopped.
+- It was run instead on a Colab Pro A100, from a notebook with the code embedded (the repo is private).
+  The notebook signs in to Google Cloud inside Colab and pulls the data and checkpoints from the bucket.
+- Scoring took 26 minutes.
+- Check passed: every run's mean over positions equals its reported val loss to 4 decimals (A100, bf16).
+  Right checkpoints, right data.
+
+**Two bugs found on the way, both fixed with tests.**
+
+- **Fetched checkpoints could not be loaded.** `fetch_results.sh --with-checkpoints` copied checkpoints
+  without the sidecar files the loader requires; the bucket keeps checksums in `INDEX.json` instead. So the
+  documented laptop workflow could never have worked. Fetching now re-hashes each copy against the index and
+  writes the sidecar (`python -m mgpt.mirror --adopt-checkpoints`).
+- **The figures crashed in Colab after all the scoring was done.** Colab exports
+  `MPLBACKEND=module://matplotlib_inline.backend_inline`, which our uv environment does not have, and
+  matplotlib rejects it at import, before `matplotlib.use("Agg")` runs.
+  - The tables, CSV and JSON had already been written, so no numbers were lost.
+  - All plotting now goes through `report.pyplot()`, which overrides the variable first.
+  - The figures can only be redrawn by rerunning: the paired per-position standard errors are not saved.
+
+**Account mix-up.** The laptop's `gcloud` had the personal Gmail account active, which has no access to the
+project. The Columbia account had to sign in again, as it does after ~13 hours.
+
+### Findings
+
+Loss is in nats. "vs X" is a paired difference over the same windows; negative is better.
+
+- **Evaluation noise is negligible; seed noise is not.**
+  - The paired standard error over 9,765 windows is 0.0003 at positions 257–1024. The second baseline seed
+    sits +0.006 to +0.007 above the first at every position past 4: a near-uniform shift.
+  - So the table's "tie" labels, which count evaluation noise only, are far too lenient. The bar to use is
+    the seed gap, about 0.006 per bucket.
+- **RoPE's gain appears as soon as there is context, and is flat after ~32 tokens.**
+
+  | context | 2–8 | 9–32 | 33–128 | 129–512 | 513–1024 |
+  |---|---:|---:|---:|---:|---:|
+  | RoPE vs baseline | −0.014 | −0.053 | −0.066 | −0.065 | −0.064 |
+
+  - It is not concentrated at far positions. RoPE makes the model better at using context of any length
+    beyond a few dozen tokens.
+  - A plausible reading, not tested: relative positions make attention patterns easier to learn than 1,024
+    separate learned embeddings.
+  - Position 1 (one token of context) is also 0.030 ± 0.008 better, where no relative position exists.
+    Unexplained.
+- **SwiGLU helps with short context and nowhere else.** The averages hide this. Against r2:
+
+  | context | 1 | 2–4 | 5–16 | 17–64 | 65–256 | 257–1024 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | SwiGLU vs r2 | +0.031 | −0.004 | −0.015 | −0.007 | −0.003 | +0.000 |
+
+  - Positions 257–1024 are 75% of all tokens, so the overall tie is the long-context tie.
+  - The 5–16 gain is 2–3x the seed gap: suggestive, with one seed.
+- **MLA's loss is in using longer context, plus an oddity at the very start.** Against r3:
+
+  | context | 1 | 2–4 | 5–16 | 17–64 | 65–256 | 257–1024 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | MLA vs r3 | −0.157 | −0.034 | +0.011 | +0.015 | +0.017 | +0.013 |
+
+  - It is worse wherever there are more than 4 tokens of context. That fits a compressed cache: each past
+    token is summarised in 256 + 32 numbers per layer instead of 1,536.
+  - It is much better at positions 1–4. Unexplained, and only 0.4% of tokens. Attention-sink behaviour on
+    the first token differing between the two attention types is one guess.
+- **No RoPE rung extrapolates.** On 2,048-token windows (rotary tables extended, no fine-tuning):
+
+  | positions | ≤1024 | 1025–1100 | 1100–1300 | 1300–1600 | 1600–2048 |
+  |---|---:|---:|---:|---:|---:|
+  | r1–r3 | ~3.10 | ~3.10 | ~3.21 | ~4.56–4.60 | ~5.69–5.75 |
+  | r4-mla | 3.11 | 3.11 | 3.33 | 4.78 | 6.29 |
+
+  - Loss holds for about 7% past the trained length, then falls apart. At the far end it nears the loss
+    with a single token of context (6.05); MLA's is worse than that.
+  - MLA, whose rotary part is only 32 dimensions, is worst.
+  - Learned positions cannot run past 1024 at all.
+  - So the RoPE gain in this ladder is quality within the trained length, not length generalisation. Making
+    it extrapolate would take position interpolation, NTK/YaRN-style rescaling, or training on longer
+    windows. None was tried.
+
+---
+
 ## 2026-12-03 — The full ladder ran: RoPE is the whole gain, RMSNorm and SwiGLU tie, MLA costs quality for cache
 
 Results: `results/experiments/ladder/` (`summary.md` and the two plots). The final checkpoints are on

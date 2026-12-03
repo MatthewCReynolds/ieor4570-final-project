@@ -19,6 +19,7 @@ import argparse
 import csv
 import logging
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -296,11 +297,24 @@ def _style(ax, xlabel: str, ylabel: str) -> None:
     ax.set_ylabel(ylabel, color=INK_2, fontsize=10)
 
 
-def _curves_figure(rows: list[dict], x_key: str, x_scale: float, xlabel: str, title: str, subtitle: str, out: Path) -> None:
+def pyplot():
+    """matplotlib.pyplot, drawing to files only.
+
+    Notebooks (Colab, Jupyter) export ``MPLBACKEND`` pointing at their own inline backend, which this
+    project's environment does not have. matplotlib rejects that value as soon as it is imported, before
+    ``matplotlib.use("Agg")`` gets a chance to override it, so the variable is overridden first.
+    """
+    os.environ["MPLBACKEND"] = "Agg"
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+
+    return plt
+
+
+def _curves_figure(rows: list[dict], x_key: str, x_scale: float, xlabel: str, title: str, subtitle: str, out: Path) -> None:
+    plt = pyplot()
 
     series = [r for r in rows if len(r["curve"]) >= 2]
     if not series:
@@ -339,10 +353,7 @@ def _curves_figure(rows: list[dict], x_key: str, x_scale: float, xlabel: str, ti
 
 
 def _final_figure(rows: list[dict], reference: dict | None, out: Path) -> None:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = pyplot()
 
     done = [r for r in rows if r["complete"]]
     if not done:
