@@ -4,7 +4,7 @@ Guidance for Claude Code (and humans) working in this repository.
 
 ## What this is
 
-IEOR 4570 final project (Matthew Reynolds, GitHub MatthewCReynolds; Rachel, GitHub rchelwng): train a vanilla GPT-2
+IEOR 4570 final project (Matthew Reynolds, GitHub MatthewCReynolds; Rachel Wong, GitHub rchelwng): train a vanilla GPT-2
 small baseline, add modern components one at a time (RoPE, RMSNorm, SwiGLU,
 DeepSeek-style multi-head latent attention; MoE as a stretch), and measure what
 each buys at a fixed training-token budget. Experiment design: `docs/EXPERIMENT_DESIGN.md`. Cloud
