@@ -16464,7 +16464,7 @@
     },
     "trained_length": 1024
   },
-  "generated_utc": "2026-12-03T18:16:45Z",
+  "generated_utc": "2026-12-03T18:50:44Z",
   "run_order": [
     "r0-baseline",
     "r1-rope",

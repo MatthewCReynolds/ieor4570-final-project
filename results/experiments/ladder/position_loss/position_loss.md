@@ -38,4 +38,4 @@ Each RoPE run scored on longer windows. *Inside* is positions 1 to the trained l
 | `r4-mla` | 3.1818 | 5.0348 | +1.8530 ± 0.0066 |
 | `x1-baseline-seed2` | | cannot run: learned positions stop at 1024 | |
 
-_Generated 2026-12-03T18:16:45Z by `mgpt.position_loss`._
+_Generated 2026-12-03T18:50:44Z by `mgpt.position_loss`._
