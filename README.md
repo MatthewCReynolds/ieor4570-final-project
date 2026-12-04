@@ -26,6 +26,8 @@ scored with the same code.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
 - **[RESEARCH_LOG.md](RESEARCH_LOG.md)**: running notes: what we tried, what broke, what we found.
 
+**About deployment.** This is an approved Moonshot, so it is a training experiment, not a deployed agent. There is no Cloud Run service; `deploy_url` in `submission.json` points to this repository. The compute ran on Google Cloud Compute Engine (one spot A100), driven by the scripts in `cloud/`.
+
 ## Results
 
 Six runs of 3B tokens each, 32h57m of spot A100 time. Full table:
@@ -43,7 +45,7 @@ Six runs of 3B tokens each, 32h57m of spot A100 time. Full table:
 
 - **Noise floor: 0.0071 nats**, the gap between two seeds of the same baseline.
 - **RoPE is the whole gain:** −0.064 nats, about 9x the noise floor. It reaches the baseline's
-  final loss with 30% fewer tokens. The gain appears within the first few tokens of context and is flat after ~32 tokens.
+  final loss with 30% fewer tokens. The gain builds over the first ~32 tokens of context and is flat after that.
   It does not extend past the trained length: on 2,048-token windows, every RoPE rung's loss holds
   for about 7% past position 1,024 and then degrades sharply.
 - **RMSNorm and SwiGLU tie** at this scale.
@@ -90,7 +92,7 @@ checks that each rung differs from the one before it by exactly one component. T
 (`uv run pytest`, about 5 minutes) adds the fault tests, which kill training at chosen points (stop signal, `kill -9`, injected crash, deleted disk)
 and require the resumed run's weights to match an undisturbed run bit for bit.
 
-## Concepts from class, and where they live:
+## Concepts from class, and where they live
 
 | Concept | Where |
 |---|---|
@@ -109,25 +111,6 @@ and require the resumed run's weights to match an undisturbed run bit for bit.
 | The locked Linux environment the VM installs (CUDA 12.6 build of PyTorch) | installs and passes the test-suite in CI, on CPU |
 | Cloud scripts | every stage run on real Google Cloud (2026-12-01 to 12-03), including 13 spot preemptions and restarts |
 | The experiment itself | **done** (2026-12-03): five rungs plus a second baseline seed, 3B tokens each, on a spot A100. Results in [results/experiments/ladder/summary.md](results/experiments/ladder/summary.md); checkpoints are not in git |
-
-## Try it on a laptop
-
-Needs [uv](https://docs.astral.sh/uv/). No GPU, no downloads, about a minute:
-
-```bash
-uv sync
-uv run python -m mgpt.orchestrate --experiment configs/smoke.yaml --work-dir work
-```
-
-That runs the whole ladder on toy models and synthetic data through exactly
-the code path the real experiment uses, and leaves a results table in
-`work/experiments/smoke/summary.md`. The numbers are meaningless; the point is
-that everything from data shards to the final report works.
-
-```bash
-uv run pytest                                  # the test-suite (~5 min)
-uv run python -m mgpt.status --experiment configs/smoke.yaml --work-dir work
-```
 
 ## How it is built
 
@@ -165,14 +148,15 @@ mgpt/
   prepare_data.py   FineWeb-edu -> shards (restartable); HellaSwag
   evaluate.py       validation loss, HellaSwag, OpenAI GPT-2 loader
   preflight.py      the checks that run before anything is trained
-  status.py         "where is it now?"         report.py   table (with tokens-to-match and noise floor) and figures
+  status.py         "where is it now?"
+  report.py   table (with tokens-to-match and noise floor) and figures
   position_loss.py  loss by position in the context window, and RoPE rungs past the trained length
 configs/
   ladder.yaml       the real experiment
   smoke.yaml        laptop-sized, synthetic data
   rehearsal.yaml    cloud dry run: toy models, real data path, real bucket
 cloud/              scripts you run from your laptop, and the two that run on the VM
-tests/              ~350 tests, including a fake gcloud for the cloud code
+tests/              ~390 tests, including a fake gcloud for the cloud code
 docs/               EXPERIMENT_DESIGN.md, RUNBOOK.md
 ```
 
