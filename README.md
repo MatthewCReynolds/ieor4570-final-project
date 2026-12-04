@@ -26,7 +26,7 @@ scored with the same code.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
 - **[RESEARCH_LOG.md](RESEARCH_LOG.md)**: running notes: what we tried, what broke, what we found.
 
-**About deployment.** This is an approved Moonshot, so it is a training experiment, not a deployed agent. There is no Cloud Run service; `deploy_url` in `submission.json` points to this repository. The compute ran on Google Cloud Compute Engine (one spot A100), driven by the scripts in `cloud/`.
+**About deployment.** This is an approved Moonshot, so it is a training experiment, not a deployed agent. There is no Cloud Run service; `deploy_url` in **`submission.json` points to this repository**. The compute ran on Google Cloud Compute Engine (one spot A100), driven by the scripts in `cloud/`.
 
 ## Results
 
