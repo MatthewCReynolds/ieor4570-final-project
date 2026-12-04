@@ -18,8 +18,8 @@ r0        GPT-2 small: learned positions, LayerNorm, GELU MLP, multi-head attent
 +RMSNorm  simpler normalization
 +SwiGLU   gated feed-forward, matched in size to the GELU MLP
 +MLA      DeepSeek's multi-head latent attention
-RoPE comes first because MLA depends on it. MLA comes last because it is the biggest change and the one we were least sure about. Two optional runs exist: the baseline with a second seed, to measure run-to-run noise, and a mixture-of-experts version of r4 (not run: no budget left).
 ```
+RoPE comes first because MLA depends on it. MLA comes last because it is the biggest change and the one we were least sure about. Two optional runs exist: the baseline with a second seed, to measure run-to-run noise, and a mixture-of-experts version of r4 (not run: no budget left).
 
 The comparison is only fair if everything else is identical. Every rung trains on 3 billion tokens of FineWeb-edu, sees the same batches in the same order, and uses the same optimizer, learning rate schedule and evaluation windows. A test fails if any two rungs differ by more than their one switch, so the design cannot drift through a careless config edit.
 
