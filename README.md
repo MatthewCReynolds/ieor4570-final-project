@@ -92,7 +92,7 @@ checks that each rung differs from the one before it by exactly one component. T
 (`uv run pytest`, about 5 minutes) adds the fault tests, which kill training at chosen points (stop signal, `kill -9`, injected crash, deleted disk)
 and require the resumed run's weights to match an undisturbed run bit for bit.
 
-## Concepts from class, and where they live
+## Concepts from class, and where they live:
 
 | Concept | Where |
 |---|---|
