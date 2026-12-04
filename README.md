@@ -26,6 +26,81 @@ scored with the same code.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
 - **[RESEARCH_LOG.md](RESEARCH_LOG.md)**: running notes: what we tried, what broke, what we found.
 
+## Results
+
+Six runs of 3B tokens each, 32h57m of spot A100 time, about $72. Full table:
+[results/experiments/ladder/summary.md](results/experiments/ladder/summary.md).
+
+| run | val loss | vs previous rung | HellaSwag | tokens/s |
+|---|---:|---:|---:|---:|
+| r0-baseline | 3.2300 | | 28.2% | 182.8k |
+| r1-rope | 3.1662 | −0.0638 | 29.3% | 172.3k |
+| r2-rmsnorm | 3.1668 | +0.0006 | 29.3% | 174.5k |
+| r3-swiglu | 3.1662 | −0.0007 | 29.6% | 170.7k |
+| r4-mla | 3.1798 | +0.0137 | 28.6% | 142.9k |
+| x1-baseline-seed2 | 3.2371 | +0.0071 vs r0 | 28.0% | 183.4k |
+| OpenAI GPT-2 124M | 3.2898 | | 29.5% | |
+
+- **Noise floor: 0.0071 nats**, the gap between two seeds of the same baseline.
+- **RoPE is the whole gain:** −0.064 nats, about 9x the noise floor. It reaches the baseline's
+  final loss with 30% fewer tokens. The gain appears within the first few tokens of context and is flat after ~32 tokens.
+  It does not extend past the trained length: on 2,048-token windows, every RoPE rung's loss holds
+  for about 7% past position 1,024 and then degrades sharply.
+- **RMSNorm and SwiGLU tie** at this scale.
+- **MLA trades quality for memory:** +0.014 nats and 16% slower to train, for a KV cache 5.3x smaller.
+
+## Three things to try
+
+All three run on a laptop with [uv](https://docs.astral.sh/uv/) installed. No GPU, no cloud
+account and no downloads beyond the Python packages are needed (on Linux, `uv sync` installs the
+CUDA build of PyTorch, a few GB; it runs fine on CPU). Run them from the repo root.
+
+**1. Run the whole ladder on toy models (one to two minutes after install).**
+
+```bash
+uv sync
+uv run python -m mgpt.orchestrate --experiment configs/smoke.yaml --work-dir work
+```
+
+You should see the six smoke runs (`r0-baseline` to `r4-mla`, plus `x2-moe`) train one after
+another in the log, ending with a line that the report was written. Open
+`work/experiments/smoke/summary.md`: it has one row per run, with val loss, change from the previous
+rung, tokens/s and KV-cache size. The numbers are meaningless (tiny models, synthetic data);
+the point is that the same code path as the real experiment runs end to end.
+
+**2. Break the model down by position in the context window.** Run this after task 1.
+
+```bash
+uv run python -m mgpt.position_loss --experiment configs/smoke.yaml --work-dir work --extrapolate 2
+```
+
+You should see a table of loss by context-position bucket for each run, paired against the
+baseline, plus the RoPE rungs scored on windows twice their trained length (the learned-position
+baseline is listed as unable to run there). It is written to
+`work/experiments/smoke/position_loss/position_loss.md`, with a CSV, JSON and two figures next to
+it. Each run's mean over positions must
+equal its reported validation loss; a mismatch is printed as `MISMATCH`.
+
+**3. Run the fast test-suite (under a minute).**
+
+```bash
+uv run pytest -m "not slow and not network and not heavy"
+```
+
+You should see every test pass. Among them, `tests/test_config.py::test_ladder_changes_exactly_one_switch_per_rung`
+checks that each rung differs from the one before it by exactly one component. The full suite
+(`uv run pytest`, about 5 minutes) adds the fault tests, which kill training at chosen points (stop signal, `kill -9`, injected crash, deleted disk)
+and require the resumed run's weights to match an undisturbed run bit for bit.
+
+## Concepts from class, and where they live
+
+| Concept | Where |
+|---|---|
+| Offline eval suite with deterministic checks (gold data: HellaSwag's 10,042 labelled items; our GPT-2 baseline checked against OpenAI's weights) | `mgpt/evaluate.py`, `tests/test_evaluate.py` (`test_baseline_architecture_is_exactly_gpt2`, run with `-m heavy`) |
+| Guardrails (strict config validation, a spending guard that stops at the budget cap, preflight checks before any paid run) | `mgpt/config.py`, `mgpt/orchestrate.py` (`BudgetExceeded`), `mgpt/preflight.py` |
+| State that survives interruption (atomic, checksummed checkpoints; exact resume) | `mgpt/checkpoint.py`, `mgpt/train.py`, `mgpt/mirror.py` |
+| KV-cache size (MLA shrinks the cache 5.3x; computed for every rung and reported in the results table) | `mgpt/model.py` (`kv_cache_floats_per_token`) |
+
 ## Status
 
 | | |
