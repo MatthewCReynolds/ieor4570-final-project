@@ -28,7 +28,7 @@ scored with the same code.
 
 ## Results
 
-Six runs of 3B tokens each, 32h57m of spot A100 time, about $72. Full table:
+Six runs of 3B tokens each, 32h57m of spot A100 time. Full table:
 [results/experiments/ladder/summary.md](results/experiments/ladder/summary.md).
 
 | run | val loss | vs previous rung | HellaSwag | tokens/s |
@@ -51,9 +51,7 @@ Six runs of 3B tokens each, 32h57m of spot A100 time, about $72. Full table:
 
 ## Three things to try
 
-All three run on a laptop with [uv](https://docs.astral.sh/uv/) installed. No GPU, no cloud
-account and no downloads beyond the Python packages are needed (on Linux, `uv sync` installs the
-CUDA build of PyTorch, a few GB; it runs fine on CPU). Run them from the repo root.
+All three run on a laptop with [uv](https://docs.astral.sh/uv/) installed. Run them from the repo root.
 
 **1. Run the whole ladder on toy models (one to two minutes after install).**
 
