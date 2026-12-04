@@ -21,7 +21,7 @@ r0        GPT-2 small: learned positions, LayerNorm, GELU MLP, multi-head attent
 ```
 RoPE comes first because MLA depends on it. MLA comes last because it is the biggest change and the one we were least sure about. Two optional runs exist: the baseline with a second seed, to measure run-to-run noise, and a mixture-of-experts version of r4 (not run: no budget left).
 
-The comparison is only fair if everything else is identical. Every rung trains on 3 billion tokens of FineWeb-edu, sees the same batches in the same order, and uses the same optimizer, learning rate schedule and evaluation windows. A test fails if any two rungs differ by more than their one switch, so the design cannot drift through a careless config edit.
+The comparison is only fair if everything else is identical. Every rung trains on 3 billion tokens of FineWeb-edu, sees the same batches in the same order, and uses the same optimizer, learning rate schedule and evaluation windows. A test fails if any rung differs from the one before it by more than one switch, so the design cannot drift through a careless config edit.
 
 The pipeline reads its settings from a YAML file and FineWeb-edu from Hugging Face, and writes checkpoints, metrics and results to a Cloud Storage bucket. Training runs on one A100 GPU VM in Compute Engine. Scripts on a laptop launch the VM, watch it, and restart it if a spot instance is preempted. Training checkpoints every ten minutes and resumes from the last good checkpoint, so a preemption costs at most ten minutes of work. The same code runs a tiny version of the whole ladder (configs/smoke.yaml) on a laptop CPU in a few minutes, which is how we test it.
 
@@ -61,7 +61,7 @@ If many people used this pipeline to compare architectures, we would track:
 **One seed per rung.** Small gaps between rungs could be noise. The second-seed baseline is the guard against over-reading them. It ran: the noise floor is 0.0071 nats. RoPE's gain is about 9x that; RMSNorm (+0.0006) and SwiGLU (-0.0007) are ties.
 
 **Cloud reliability.** Spot GPUs can disappear at any moment and the cloud scripts had never run against real Google Cloud. We built resume-from-checkpoint and a cheap rehearsal stage to find
-problems before spending GPU money. There were 13 preemptions, all restarted by the watcher and resumed exactly. The save at preemption never fired, so each resume used the 10-minute checkpoint (about 70 minutes redone in total; cause unknown).
+problems before spending GPU money. There were 13 preemptions, all restarted by the watcher and resumed from their last checkpoint. The save at preemption never fired, so each resume used the 10-minute checkpoint (about 70 minutes redone in total; cause unknown).
 
 **Budget and quota.** GPU quota approval can take days, and a full run takes most of a day. The ladder order means a partial run is still useful. The whole ladder and the second seed finished, under the $85 cap.
 
