@@ -13,6 +13,8 @@ We train vanilla GPT-2 small, then add one modern component at a time. Each rung
 ```
 r0 (GPT-2) -> r1 (+RoPE) -> r2 (+RMSNorm) -> r3 (+SwiGLU) -> r4 (+MLA)
 
+where
+
 r0        GPT-2 small: learned positions, LayerNorm, GELU MLP, multi-head attention
 +RoPE     rotary position embeddings
 +RMSNorm  simpler normalization
