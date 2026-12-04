@@ -1,22 +1,14 @@
 # Design: the GPT-2 modernization ladder
 
-Full technical details (parameter arithmetic, optimizer settings, every metric) are in
-[docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md). How to run it is in [docs/RUNBOOK.md](docs/RUNBOOK.md).
+Details: [docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md).
 
 ## User story
 
-As a student or practitioner who trains small language models on a limited budget, I want to
-know which of the changes made since GPT-2 actually improve a model of my size, and by how much,
-so that I spend my compute on the upgrades that pay off instead of copying whatever the largest
-labs use.
-
-Papers report each change at a huge scale and usually several at once. We wanted a clean answer
-at 124M parameters.
+As a student or practitioner who trains small language models on a limited budget, I want to know which of the changes made since GPT-2 actually improve a model of my size, and by how much, so that I spend my compute on the upgrades that pay off instead of copying whatever the largest labs use.
 
 ## Design
 
-We train vanilla GPT-2 small, then add one modern component at a time. Each rung keeps everything
-from the rung before it and changes exactly one thing:
+We train vanilla GPT-2 small, then add one modern component at a time. Each rung keeps everything from the rung before it and changes exactly one thing:
 
 ```
 r0 baseline   GPT-2 small: learned positions, LayerNorm, GELU MLP, multi-head attention
@@ -30,21 +22,11 @@ r3
 r4
 ```
 
-RoPE comes first because MLA depends on it. MLA comes last because it is the biggest change and
-the one we were least sure about. If the budget runs out partway, the finished runs are still a
-complete prefix of the ladder. Two optional runs exist: the baseline with a second seed, to
-measure run-to-run noise, and a mixture-of-experts version of r4.
+RoPE comes first because MLA depends on it. MLA comes last because it is the biggest change and the one we were least sure about. Two optional runs exist: the baseline with a second seed, to measure run-to-run noise, and a mixture-of-experts version of r4 (not run: no budget left).
 
-The comparison is only fair if everything else is identical. Every rung trains on 3 billion tokens
-of FineWeb-edu, sees the same batches in the same order, and uses the same optimizer, learning
-rate schedule and evaluation windows. A test fails if any two rungs differ by more than their one
-switch, so the design cannot drift through a careless config edit.
+The comparison is only fair if everything else is identical. Every rung trains on 3 billion tokens of FineWeb-edu, sees the same batches in the same order, and uses the same optimizer, learning rate schedule and evaluation windows. A test fails if any two rungs differ by more than their one switch, so the design cannot drift through a careless config edit.
 
-The pipeline reads its settings from a YAML file and saves everything to a Cloud Storage bucket. Training runs on one A100 GPU VM in
-Compute Engine. Scripts on a laptop launch the VM, watch it, and restart it if a spot instance is
-preempted. Training checkpoints every ten minutes and resumes from the last good checkpoint, so a
-preemption costs at most ten minutes of work. The same code runs a tiny version of the whole
-ladder (configs/smoke.yaml) on a laptop CPU in about a minute, which is how we test it.
+The pipeline reads its settings from a YAML file and FineWeb-edu from Hugging Face, and writes checkpoints, metrics and results to a Cloud Storage bucket. Training runs on one A100 GPU VM in Compute Engine. Scripts on a laptop launch the VM, watch it, and restart it if a spot instance is preempted. Training checkpoints every ten minutes and resumes from the last good checkpoint, so a preemption costs at most ten minutes of work. The same code runs a tiny version of the whole ladder (configs/smoke.yaml) on a laptop CPU in a few minutes, which is how we test it.
 
 ## Evaluation
 
@@ -55,25 +37,15 @@ The main measure is validation loss on about 10 million held-out tokens (lower i
 - **Tokens to match the baseline**: how much earlier a rung reaches r0's final loss.
 - **KV-cache size per token**, the thing MLA is designed to shrink (18,432 numbers per token for
   standard attention vs 3,456 for MLA).
-- **Loss by position in the context window** (mgpt/position_loss.py). The headline loss averages
-  over all 1024 positions. Breaking it down shows where each change helps: early, with little
-  context, or late, with a lot. It also tests RoPE models on 2048-token windows, twice their
-  training length, which the learned-position baseline cannot run at all.
+- **Loss by position in the context window** (mgpt/position_loss.py): where each change helps,
+  with little context or a lot. It also tests RoPE models on 2048-token windows, twice their
+  training length.
 
-We trust the numbers because the evaluation is checked against known answers. Our evaluation
-code, loaded with OpenAI's real GPT-2 weights, matches the reference implementation logit for
-logit. The position analysis must average back to exactly the validation loss each run reported.
-Every rung is scored on the same text, so differences between rungs are paired. A gap smaller than
-the second-seed noise floor counts as a tie.
+We trust the numbers because the evaluation is checked against known answers. Our evaluation code, loaded with OpenAI's real GPT-2 weights, matches the reference implementation logit for logit. The position analysis must average back to exactly the validation loss each run reported. Every rung is scored on the same text, so differences between rungs are paired. A gap smaller than the second-seed noise floor counts as a tie.
 
 ## Token cost
 
-This project trains models rather than calling an LLM, so the cost is GPU time, not API tokens.
-Each rung processes 3 billion training tokens, 11,445 optimizer steps of 262,144 tokens. The GPU
-check on 2026-12-01 measured 137k to 177k tokens/s on a spot A100 at $2.21/h. That puts the five
-rungs plus the second-seed baseline at about 33 GPU-hours and about $73. The GPU check stage measures real
-throughput and prints a cost projection before any training starts, and a spending guard stops
-training if the estimated cost reaches the cap (85 dollars by default).
+This project trains models rather than calling an LLM, so the cost is GPU time, not API tokens. Each rung processes 3 billion training tokens, 11,445 optimizer steps of 262,144 tokens. The GPU check on 2026-12-01 measured 137k to 177k tokens/s on a spot A100 at $2.21/h. The five rungs plus the second-seed baseline actually took 32h57m of machine time, about $72.43, or roughly $10 to $13 per rung (one task). A spending guard stops training if the estimated cost reaches the cap ($85 by default).
 
 ## Metrics
 
@@ -87,19 +59,13 @@ If many people used this pipeline to compare architectures, we would track:
 
 ## Risks
 
-**MLA at small scale.** It was designed for models far larger than ours, it is the most complex
-component, and it makes the model about 4% smaller. We were least sure it would train stably or
-help at 124M parameters. [Update after the full run: what happened.]
+**MLA at small scale.** It was designed for models far larger than ours, it is the most complex component, and it makes the model about 4% smaller. We were least sure it would train stably or help at 124M parameters. It trained stably, but was 0.014 nats worse than r3 (about 2x the noise floor) and 16% slower per step, for a KV cache 5.3x smaller. It is a memory trade, not a gain.
 
-**One seed per rung.** Small gaps between rungs could be noise. The second-seed baseline is the
-guard against over-reading them. [Update: whether we ran it and how big the noise floor was.]
+**One seed per rung.** Small gaps between rungs could be noise. The second-seed baseline is the guard against over-reading them. It ran: the noise floor is 0.0071 nats. RoPE's gain is about 9x that; RMSNorm (+0.0006) and SwiGLU (-0.0007) are ties.
 
-**Cloud reliability.** Spot GPUs can disappear at any moment and the cloud scripts had never run
-against real Google Cloud. We built resume-from-checkpoint and a cheap rehearsal stage to find
-problems before spending GPU money. [Update: preemptions seen and how recovery went.]
+**Cloud reliability.** Spot GPUs can disappear at any moment and the cloud scripts had never run against real Google Cloud. We built resume-from-checkpoint and a cheap rehearsal stage to find
+problems before spending GPU money. There were 13 preemptions, all restarted by the watcher and resumed exactly. The save at preemption never fired, so each resume used the 10-minute checkpoint (about 70 minutes redone in total; cause unknown).
 
-**Budget and quota.** GPU quota approval can take days, and a full run takes most of a day. The
-ladder order means a partial run is still useful. [Update: how much of the ladder finished.]
+**Budget and quota.** GPU quota approval can take days, and a full run takes most of a day. The ladder order means a partial run is still useful. The whole ladder and the second seed finished, under the $85 cap.
 
-**One learning rate for all rungs.** We used GPT-2's recipe for every rung. A component that
-prefers a different learning rate may look worse than it really is.
+**One learning rate for all rungs.** We used GPT-2's recipe for every rung. A component that prefers a different learning rate may look worse than it really is.
