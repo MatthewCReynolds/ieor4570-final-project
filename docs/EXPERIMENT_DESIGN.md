@@ -28,7 +28,7 @@ component. All are GPT-2 small sized (12 layers, 12 heads, width 768, context
 | `r3-swiglu` | SwiGLU at matched size | RoPE | RMSNorm | **SwiGLU, 8/3x** | multi-head | 123,646,464 |
 | `r4-mla` | multi-head latent attention | RoPE (decoupled) | RMSNorm | SwiGLU, 8/3x | **MLA** | 118,612,992 |
 
-Optional runs, off by default (`enabled: false` in `configs/ladder.yaml`):
+Optional runs (configs/ladder.yaml). x1-baseline-seed2 was turned on and ran; x2-moe stayed off.
 
 | Run | What it is for | Parameters |
 |---|---|---:|
