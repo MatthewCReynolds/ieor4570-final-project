@@ -13,7 +13,7 @@ a fixed training budget.
 | `r2-rmsnorm` | RMSNorm | LayerNorm |
 | `r3-swiglu` | SwiGLU feed-forward, parameter-matched | GELU MLP |
 | `r4-mla` | multi-head latent attention (DeepSeek-V2) | standard multi-head attention |
-| `x2-moe` (stretch) | DeepSeekMoE-style mixture of experts | dense feed-forward |
+| `x2-moe` (stretch, not run) | DeepSeekMoE-style mixture of experts | dense feed-forward |
 
 Every run sees the same 3 billion training tokens in the same order with the
 same optimizer settings; only the architecture differs. We report validation
@@ -55,7 +55,7 @@ Six runs of 3B tokens each, 32h57m of spot A100 time. Full table:
 
 All three run on a laptop with [uv](https://docs.astral.sh/uv/) installed. Run them from the repo root.
 
-**1. Run the whole ladder on toy models (one to two minutes after install).**
+**1. Run the whole ladder on toy models (few minutes after install).**
 
 ```bash
 uv sync
