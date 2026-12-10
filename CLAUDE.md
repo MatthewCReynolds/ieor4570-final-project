@@ -37,6 +37,10 @@ uv run ruff check .
 - `mgpt/preflight.py`, `mgpt/status.py`, `mgpt/report.py`, `mgpt/evaluate.py`.
 - `mgpt/position_loss.py` post-hoc analysis of final checkpoints: loss by context position, paired against the
   baseline, and RoPE rungs scored past `block_size`. Read-only on runs; never part of a run's identity.
+- `demo/` a web page for talking to a trained model: `demo.server` (stdlib HTTP, streams replies),
+  `demo.export_weights` (checkpoint to a weights-only file), and the root `Dockerfile` / `.gcloudignore` that
+  package it for Cloud Run. Read-only on runs. Deployed by hand, by a person: `demo/README.md`, whose
+  "what has been verified" section must stay honest (the image had never been built as of 2026-12-09).
 - `configs/ladder.yaml` the real experiment; `smoke.yaml` laptop; `rehearsal.yaml` cloud dry run.
 - `cloud/` bash scripts the user runs from their laptop, plus `startup.sh` / `supervisor.sh` that run on the VM.
 - `tests/fake_gcloud.py` a stand-in `gcloud` so mirror code and cloud scripts are testable offline.

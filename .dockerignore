@@ -1,0 +1,20 @@
+# Keeps a local `docker build .` from sending results/ (gigabytes of checkpoints) and .venv to the builder.
+# Same list as .gcloudignore, in Docker's pattern syntax. The image needs only the Dockerfile, mgpt/ and demo/.
+.git
+.gitignore
+.github
+.venv
+work
+results
+report
+tests
+docs
+cloud
+configs
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+**/.DS_Store
+.vscode
+.idea

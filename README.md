@@ -25,6 +25,7 @@ scored with the same code.
 - **[docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md)**: the experiment. What is held fixed, what is measured, and what the results can and cannot tell you.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
 - **[RESEARCH_LOG.md](RESEARCH_LOG.md)**: running notes: what we tried, what broke, what we found.
+- **[demo/README.md](demo/README.md)**: a web page for talking to a trained model, and how to put it on Cloud Run (packaged, not deployed yet).
 
 **About deployment.** This is an approved Moonshot, so it is a training experiment, not a deployed agent. There is no Cloud Run service; `deploy_url` in `submission.json` points to this repository. The compute ran on Google Cloud Compute Engine (one spot A100), driven by the scripts in `cloud/`.
 
@@ -111,6 +112,7 @@ and require the resumed run's weights to match an undisturbed run bit for bit.
 | The locked Linux environment the VM installs (CUDA 12.6 build of PyTorch) | installs and passes the test-suite in CI, on CPU |
 | Cloud scripts | every stage run on real Google Cloud (2026-12-01 to 12-03), including 13 spot preemptions and restarts |
 | The experiment itself | **done** (2026-12-03): five rungs plus a second baseline seed, 3B tokens each, on a spot A100. Results in [results/experiments/ladder/summary.md](results/experiments/ladder/summary.md); checkpoints are not in git |
+| Browser demo of a trained model ([demo/](demo/README.md)) | runs on a laptop; packaged for Cloud Run, but the image has not been built or deployed yet |
 
 ## How it is built
 
@@ -156,7 +158,8 @@ configs/
   smoke.yaml        laptop-sized, synthetic data
   rehearsal.yaml    cloud dry run: toy models, real data path, real bucket
 cloud/              scripts you run from your laptop, and the two that run on the VM
-tests/              ~390 tests, including a fake gcloud for the cloud code
+demo/               a web page for talking to a trained model; the Dockerfile in the repo root packages it
+tests/              ~420 tests, including a fake gcloud for the cloud code
 docs/               EXPERIMENT_DESIGN.md, RUNBOOK.md
 ```
 

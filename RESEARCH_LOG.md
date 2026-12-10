@@ -10,6 +10,56 @@ Negative results and dead ends go in. A discarded idea that is written down does
 
 ---
 
+## 2026-12-09 — A browser demo for the trained models, packaged for Cloud Run (not deployed yet)
+
+Code: `demo/` and the `Dockerfile` in the repo root. How to run and deploy it: `demo/README.md`.
+
+### Method
+
+**What it is.** A page where you type and a trained rung writes back, streamed token by token. `demo.server`
+is standard-library HTTP, so the image needs only torch, tiktoken and pyyaml and `uv.lock` did not change.
+
+- **Two modes, because these are base models.** "Continue" feeds the text as typed. "Ask" writes it as
+  `Q: ...\nA:` and stops at the first line break. Earlier turns go back in as context, oldest dropped first.
+- **A worked example in the prompt was tried and dropped.** With one `Q: capital of Italy? A: Rome.` pair in
+  front, a question about plants got one line of answer and then the model's own follow-up, "How can I grow
+  plants in Italy?". Zero-shot `Q:/A:` is cleaner.
+- **Weights-only export.** A training checkpoint is 1.4 GB, mostly optimizer state. `demo.export_weights`
+  keeps the weights, the model config and a few facts: 475 MB. It reads the file back and compares every
+  tensor, and refuses a checkpoint that is not the finished run's last step.
+- **Streaming is HTTP/1.1 chunked,** not "close the connection when done", so a proxy in front passes it on.
+
+**Measured on the M4 laptop, r4-mla.**
+
+| where | short question | after ~300 tokens of context |
+|---|---:|---:|
+| Apple GPU (mps) | ~50 tok/s | not measured |
+| CPU, 2 threads | 31 tok/s | 7 tok/s |
+
+The server process holds 1.8 GB. Loading takes about 4 s.
+
+**What is and is not verified.** The server was run from the exported file, on CPU, in a fresh environment
+with only the image's packages and only the files the image copies. The package pins resolve for Linux
+x86-64. The Docker image has never been built (no Docker on the laptop) and nothing has been deployed;
+Rachel is doing that by hand. `demo/README.md` keeps the list.
+
+**A bug the tests found.** If the requested reply was as long as the context window, the prompt's token
+budget went to zero or below and the prompt was sliced wrongly. It cannot happen with a 1,024-token window
+and the server's 400-token cap, but it did with the tests' tiny window. The budget is now never less than
+half the window (`prompt_budget`).
+
+### Findings
+
+None that count as evidence; this is a demo, not a measurement.
+
+- Samples from r4-mla are fluent, on topic and factually unreliable ("The sky is blue because it was blue
+  before the dawn of time"). That is what loss 3.18 at 124M parameters looks like.
+- **The demo does not exercise MLA's one advantage.** `GPT.generate` and the demo keep no KV cache: every new
+  token reruns the whole context. So the 5.3× smaller cache plays no part here, and speed falls with context
+  length for every rung alike.
+
+---
+
 ## 2026-12-03 (later) — Loss by position: RoPE's gain needs only ~32 tokens of context; nothing extrapolates
 
 Results: `results/experiments/ladder/position_loss/` (`position_loss.md`, `.csv`, `.json`). The two figures

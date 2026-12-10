@@ -1,0 +1,21 @@
+# What `gcloud run deploy --source .` uploads to Cloud Build for the demo image (see demo/README.md).
+# The image needs only the Dockerfile, mgpt/ and demo/. This file must exist: without it gcloud falls back to
+# .gitignore, which skips *.pt, and the weights file would never reach the build.
+.git/
+.gitignore
+.github/
+.venv/
+work/
+results/
+report/
+tests/
+docs/
+cloud/
+configs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.vscode/
+.idea/

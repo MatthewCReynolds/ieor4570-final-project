@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Talk to the model</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --ink: #1c1b19; --ink-2: #5d5a54; --ink-3: #8a867e;
+    --line: #e2dfd7; --accent: #2a78d6; --accent-ink: #ffffff; --you: #e6effb; --bad: #b3261e;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --surface: #1f1e1c; --ink: #eceae5; --ink-2: #aaa69e; --ink-3: #7f7b73;
+      --line: #34322e; --accent: #6ea8ee; --accent-ink: #0d1622; --you: #1c2a3d; --bad: #f2b8b5;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+  header { padding: 30px 0 14px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  h1 { font: 600 28px/1.2 var(--serif); margin: 6px 0 8px; letter-spacing: -.01em; }
+  h1 code { font: 600 .86em var(--mono); letter-spacing: -.02em; }
+  #facts { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 62ch; }
+
+  main { flex: 1; padding: 6px 0 28px; }
+  .empty { margin: 44px 0 0; color: var(--ink-2); }
+  .empty p { margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 6px 13px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+
+  .turn { margin: 22px 0; }
+  .you { display: flex; justify-content: flex-end; }
+  .you p {
+    margin: 0; max-width: 85%; padding: 9px 14px; background: var(--you);
+    border-radius: 16px 16px 4px 16px; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .reply { margin-top: 12px; }
+  .who { font: 12px var(--mono); color: var(--ink-3); }
+  .text { margin: 3px 0 0; font: 17.5px/1.6 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.6em; }
+  .text .given { color: var(--ink-3); }
+  .text.writing::after { content: "\258D"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .text.writing::after { animation: none; } }
+  .error { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
+  .meta { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-3); align-items: baseline; }
+  .link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+  .link:hover { text-decoration: underline; }
+  details.saw { margin-top: 4px; font-size: 12.5px; color: var(--ink-3); }
+  details.saw summary { cursor: pointer; width: fit-content; }
+  details.saw pre {
+    margin: 8px 0 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    font: 12.5px/1.5 var(--mono); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto;
+  }
+
+  .composer {
+    position: sticky; bottom: 0; border-top: 1px solid var(--line); padding: 12px 0 14px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; font-size: 13px; color: var(--ink-2); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { font: inherit; border: 0; background: none; color: var(--ink-2); padding: 5px 12px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .controls label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .controls input[type="range"] { width: 92px; accent-color: var(--accent); }
+  .controls input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+  .controls output { font: 12.5px var(--mono); min-width: 3ch; color: var(--ink); }
+  .controls .link { margin-left: auto; }
+  form { display: flex; gap: 8px; align-items: flex-end; }
+  textarea {
+    flex: 1; resize: none; max-height: 180px; padding: 10px 12px; font: inherit; line-height: 1.45; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  }
+  textarea:focus-visible, .chip:focus-visible, .seg button:focus-visible, .link:focus-visible, #send:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  #send {
+    font: 600 15px system-ui, sans-serif; min-width: 74px; height: 42px; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink);
+  }
+  #send.stop { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #hint { margin: 9px 0 0; font-size: 12.5px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="eyebrow">GPT-2 modernization ladder &middot; IEOR 4570</div>
+  <h1>Talk to <code id="run">the model</code></h1>
+  <p id="facts">Connecting to the local server&hellip;</p>
+</div></header>
+
+<main><div class="wrap" id="log"></div></main>
+
+<div class="composer"><div class="wrap">
+  <div class="controls">
+    <span class="seg" role="group" aria-label="How your text is given to the model">
+      <button type="button" id="mode-ask" aria-pressed="true">Ask</button>
+      <button type="button" id="mode-continue" aria-pressed="false">Continue</button>
+    </span>
+    <label title="Higher is more varied and less coherent">Temperature
+      <input id="temp" type="range" min="0.1" max="1.5" step="0.1" value="0.8"><output id="temp-out">0.8</output></label>
+    <label title="The most tokens the model may write">Length
+      <input id="len" type="range" min="20" max="300" step="10" value="100"><output id="len-out">100</output></label>
+    <label id="remember-wrap" title="Earlier questions and answers are fed back in as context">
+      <input id="remember" type="checkbox" checked>Remember earlier turns</label>
+    <button type="button" class="link" id="new">New conversation</button>
+  </div>
+  <form id="form">
+    <textarea id="box" rows="1" autofocus aria-label="Your text"></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <p id="hint"></p>
+</div></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const log = $('#log'), form = $('#form'), box = $('#box'), sendBtn = $('#send');
+const temp = $('#temp'), len = $('#len');
+const state = { mode: 'ask', turns: [], controller: null, run: 'model' };
+
+const COPY = {
+  ask: {
+    placeholder: 'Ask something\u2026',
+    hint: 'Your message goes in as \u201cQ: \u2026 A:\u201d and the model writes the answer line. It was never trained to chat, so expect fluent, confident, unreliable text.',
+    empty: 'Ask it something. A few to start:',
+    chips: ['Why is the sky blue?', 'What do plants need to grow?', 'Who was Isaac Newton?'],
+  },
+  continue: {
+    placeholder: 'Start a text for the model to continue\u2026',
+    hint: 'Your text goes in exactly as typed and the model keeps writing. Start a sentence or a document.',
+    empty: 'Give it the start of a text. A few to try:',
+    chips: ['The mitochondria is', 'In 1969, three astronauts', 'Once upon a time,'],
+  },
+};
+const REASON = {
+  length: 'cut at the length limit',
+  stop: 'stopped at the end of the line',
+  end: 'the model ended the text',
+};
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function renderEmpty() {
+  const old = log.querySelector('.empty');
+  if (old) old.remove();
+  if (state.turns.length || state.controller) return;
+  const c = COPY[state.mode];
+  const wrap = el('div', 'empty');
+  wrap.append(el('p', '', c.empty));
+  const chips = el('div', 'chips');
+  for (const text of c.chips) {
+    const b = el('button', 'chip', text);
+    b.type = 'button';
+    b.addEventListener('click', () => send(text));
+    chips.append(b);
+  }
+  wrap.append(chips);
+  log.append(wrap);
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  $('#mode-ask').setAttribute('aria-pressed', String(mode === 'ask'));
+  $('#mode-continue').setAttribute('aria-pressed', String(mode === 'continue'));
+  $('#remember-wrap').style.display = mode === 'ask' ? '' : 'none';
+  box.placeholder = COPY[mode].placeholder;
+  $('#hint').textContent = COPY[mode].hint;
+  renderEmpty();
+}
+
+function setBusy(busy) {
+  sendBtn.textContent = busy ? 'Stop' : 'Send';
+  sendBtn.classList.toggle('stop', busy);
+}
+
+function nearBottom() {
+  return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 140;
+}
+function toBottom() { window.scrollTo(0, document.documentElement.scrollHeight); }
+
+function autosize() {
+  box.style.height = 'auto';
+  box.style.height = Math.min(box.scrollHeight + 2, 180) + 'px';
+}
+
+async function send(raw) {
+  if (state.controller) return;
+  const message = raw.replace(/\s+$/, '');
+  if (!message.trim()) return;
+  const mode = state.mode;
+  const turn = { mode, q: message, a: '', node: el('section', 'turn') };
+
+  for (const b of log.querySelectorAll('.reroll')) b.remove();
+  if (mode === 'ask') {
+    const you = el('div', 'you');
+    you.append(el('p', '', message));
+    turn.node.append(you);
+  }
+  const reply = el('div', 'reply');
+  const text = el('p', 'text writing');
+  const out = el('span');
+  if (mode === 'continue') text.append(el('span', 'given', message));
+  text.append(out);
+  reply.append(el('div', 'who', state.run), text);
+  turn.node.append(reply);
+
+  const history = (mode === 'ask' && $('#remember').checked)
+    ? state.turns.filter((t) => t.mode === 'ask' && t.a).map((t) => ({ q: t.q, a: t.a }))
+    : [];
+  state.controller = new AbortController();
+  setBusy(true);
+  renderEmpty();
+  log.append(turn.node);
+  toBottom();
+
+  let done = null, saw = null, error = null, stopped = false;
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, message, history, temperature: +temp.value, max_new_tokens: +len.value }),
+      signal: state.controller.signal,
+    });
+    if (!res.ok) {
+      let why = 'The server answered ' + res.status + '.';
+      try { why = (await res.json()).error || why; } catch (_) {}
+      throw new Error(why);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { value, done: finished } = await reader.read();
+      if (finished) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut;
+      while ((cut = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, cut);
+        buffer = buffer.slice(cut + 1);
+        if (!line) continue;
+        const ev = JSON.parse(line);
+        if (typeof ev.text === 'string') {
+          const stick = nearBottom();
+          turn.a += ev.text;
+          out.textContent = turn.a;
+          if (stick) toBottom();
+        } else if (typeof ev.prompt === 'string') saw = ev;
+        else if (ev.done) done = ev;
+        else if (ev.error) error = ev.error;
+      }
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') stopped = true;
+    else if (e instanceof TypeError) error = 'The server is not answering. Is it still running?';
+    else error = e.message || String(e);
+  }
+  state.controller = null;
+  setBusy(false);
+  text.classList.remove('writing');
+  const stick = nearBottom();
+
+  if (error) reply.append(el('p', 'error', error));
+  const meta = el('div', 'meta');
+  if (done) {
+    meta.append(el('span', '', done.tokens + (done.tokens === 1 ? ' token' : ' tokens')));
+    if (done.seconds > 0 && done.tokens > 1) meta.append(el('span', '', (done.tokens / done.seconds).toFixed(1) + ' tok/s'));
+    meta.append(el('span', '', REASON[done.reason] || done.reason));
+  }
+  if (stopped) meta.append(el('span', '', 'stopped by you'));
+  if (saw && saw.cropped) meta.append(el('span', '', 'earlier text dropped to fit the context window'));
+  const again = el('button', 'link reroll', 'Try again');
+  again.type = 'button';
+  again.title = 'Sample a different reply to the same text';
+  again.addEventListener('click', reroll);
+  meta.append(again);
+  reply.append(meta);
+  if (saw) {
+    const d = el('details', 'saw');
+    d.append(el('summary', '', 'What the model saw (' + saw.prompt_tokens.toLocaleString() + ' tokens)'), el('pre', '', saw.prompt));
+    reply.append(d);
+  }
+  state.turns.push(turn);
+  if (stick) toBottom();
+  box.focus();
+}
+
+function reroll() {
+  if (state.controller || !state.turns.length) return;
+  const last = state.turns.pop();
+  last.node.remove();
+  if (state.mode !== last.mode) setMode(last.mode);
+  send(last.q);
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (state.controller) { state.controller.abort(); return; }
+  const value = box.value;
+  if (!value.trim()) return;
+  box.value = '';
+  autosize();
+  send(value);
+});
+box.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+});
+box.addEventListener('input', autosize);
+$('#mode-ask').addEventListener('click', () => setMode('ask'));
+$('#mode-continue').addEventListener('click', () => setMode('continue'));
+temp.addEventListener('input', () => { $('#temp-out').textContent = (+temp.value).toFixed(1); });
+len.addEventListener('input', () => { $('#len-out').textContent = len.value; });
+$('#new').addEventListener('click', () => {
+  if (state.controller) state.controller.abort();
+  state.turns = [];
+  log.replaceChildren();
+  // The aborted request clears state.controller on a later tick; draw the empty state after it.
+  setTimeout(renderEmpty, 0);
+  box.focus();
+});
+
+function list(items) {
+  return items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+}
+
+async function init() {
+  setMode('ask');
+  try {
+    const info = await (await fetch('/api/info')).json();
+    state.run = info.run;
+    document.title = 'Talk to ' + info.run;
+    $('#run').textContent = info.run;
+    const facts = ['GPT-2 small with ' + list(info.components), (info.n_params / 1e6).toFixed(1) + 'M parameters'];
+    if (info.tokens_seen) facts.push('trained on ' + (info.tokens_seen / 1e9).toFixed(1) + 'B tokens of FineWeb-edu');
+    if (info.val_loss) facts.push('validation loss ' + info.val_loss.toFixed(3));
+    const where = info.local
+      ? 'Running on this laptop (' + info.device + ').'
+      : 'Running on ' + ({ cpu: 'a CPU', cuda: 'a GPU' }[info.device] || info.device) + ', so replies take a moment.';
+    const partial = info.final === false
+      ? ' This is a mid-run checkpoint (step ' + info.step.toLocaleString() + '), not the finished model.' : '';
+    $('#facts').textContent = facts.join(' \u00b7 ') + '. ' + where + partial;
+  } catch (_) {
+    $('#facts').textContent = 'The server is not answering. Reload this page in a moment.';
+  }
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) send(q);
+}
+init();
+</script>
+</body>
+</html>

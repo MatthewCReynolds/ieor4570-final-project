@@ -1,0 +1,6 @@
+# Python packages for the demo image, beside torch (the Dockerfile installs torch from the CPU-only index).
+# Versions match uv.lock. The laptop does not use this file: `uv sync` already covers it.
+tiktoken==0.14.0
+pyyaml==6.0.3
+# Nothing here calls numpy, but torch warns at import when it is missing.
+numpy==2.5.4
