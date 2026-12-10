@@ -67,7 +67,9 @@ from the same model at the same settings (temperature 0.8, top-k 50), taken from
 > The meaning of life is dependent on the quality of it. One thing that is known as life is that it’s a
 > mystery to man. Life is not something which you can’t know.
 
-That is what a 118M-parameter base model trained on 3B tokens is expected to produce: fluent and grammatical, but it wanders and contradicts itself. It continues text; nothing taught it to answer questions, so Ask mode gives confident answers that are often wrong. Asked Why the sky is blue? in Ask mode, the deployed model replied:
+That is what a 118M-parameter base model trained on 3B tokens is expected to produce: fluent and grammatical, but it wanders and contradicts itself. It continues text; nothing taught it to answer questions, so Ask mode gives confident answers that are often wrong. 
+
+Asked Why the sky is blue? in Ask mode, the deployed model replied:
 
 > 1. Some may say that the sky will be a good place to find light at night, but dark may be the best choice.
 
