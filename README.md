@@ -6,6 +6,8 @@ We train a vanilla GPT-2 small (124M) baseline, then add the components that
 separate it from a 2025 model one at a time, and measure what each one buys at
 a fixed training budget.
 
+**Live demo:** [Talk to r4-mla](https://gpt2-ladder-demo.cloud.run/), the top rung of the ladder, running on Cloud Run.
+
 | Run | Adds | Replaces |
 |---|---|---|
 | `r0-baseline` | (nothing: this is GPT-2) | |
@@ -21,13 +23,13 @@ loss, HellaSwag, throughput, how many tokens each rung needs to match the
 baseline, and (for MLA) inference cache size, next to OpenAI's released GPT-2
 scored with the same code.
 
-- **[DESIGN.md](DESIGN.md)**: PLACEHOLDER
+- **[DESIGN.md](DESIGN.md)**: the design doc.
 - **[docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md)**: the experiment. What is held fixed, what is measured, and what the results can and cannot tell you.
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)**: how to run it on Google Cloud, step by step.
 - **[RESEARCH_LOG.md](RESEARCH_LOG.md)**: running notes: what we tried, what broke, what we found.
-- **[demo/README.md](demo/README.md)**: a web page for talking to a trained model, and how to put it on Cloud Run (packaged, not deployed yet).
+- **[demo/README.md](demo/README.md)**: the web page for talking to a trained model, and how it is deployed on Cloud Run. Live at https://gpt2-ladder-demo.cloud.run/.
 
-**About deployment.** This is an approved Moonshot, so it is a training experiment, not a deployed agent. There is no Cloud Run service; `deploy_url` in `submission.json` points to this repository. The compute ran on Google Cloud Compute Engine (one spot A100), driven by the scripts in `cloud/`.
+**About deployment.** This is an approved **Moonshot**, a training experiment rather than an agent. The training ran on Google Cloud Compute Engine (one spot A100), driven by the scripts in cloud/. The finished top rung, r4-mla, is deployed on Cloud Run as a browser demo: [gpt2-ladder-demo.cloud.run](https://gpt2-ladder-demo.cloud.run/). It is a base language model, so expect fluent but unreliable text.
 
 ## Results
 
@@ -54,9 +56,23 @@ Six runs of 3B tokens each, 32h57m of spot A100 time. Full table:
 
 ## Three things to try
 
-All three run on a laptop with [uv](https://docs.astral.sh/uv/) installed. Run them from the repo root.
+Task 1 needs only a browser. Tasks 2 and 3 run on a laptop with [uv](https://docs.astral.sh/uv/) installed, from the repo root.
 
-**1. Run the whole ladder on toy models (few minutes after install).**
+**1. Talk to the trained model.** Open https://gpt2-ladder-demo.cloud.run/, choose **Continue**, type
+`The meaning of life is` and send it. The header should read r4-mla, 118.6M parameters, validation loss
+3.180. The reply streams in word by word and is different every time, but it should read like this sample
+from the same model at the same settings (temperature 0.8, top-k 50), taken from
+`results/experiments/ladder/runs/r4-mla/samples.txt`:
+
+> The meaning of life is dependent on the quality of it. One thing that is known as life is that it’s a
+> mystery to man. Life is not something which you can’t know.
+
+That is what a 118M-parameter base model trained on 3B tokens is expected to produce: fluent and
+grammatical, but it wanders and contradicts itself. It continues text; nothing taught it to answer
+questions, so **Ask** mode gives confident answers that are often wrong. The first message after a quiet
+spell can take a few extra seconds while the service starts.
+
+**2. Run the whole ladder on toy models (few minutes after install).**
 
 ```bash
 uv sync
@@ -69,7 +85,7 @@ another in the log, ending with a line that the report was written. Open
 rung, tokens/s and KV-cache size. The numbers are meaningless (tiny models, synthetic data);
 the point is that the same code path as the real experiment runs end to end.
 
-**2. Break the model down by position in the context window.** Run this after task 1.
+**3. Break the model down by position in the context window.** Run this after task 2.
 
 ```bash
 uv run python -m mgpt.position_loss --experiment configs/smoke.yaml --work-dir work --extrapolate 2
@@ -81,17 +97,6 @@ baseline is listed as unable to run there). It is written to
 `work/experiments/smoke/position_loss/position_loss.md`, with a CSV, JSON and two figures next to
 it. Each run's mean over positions must
 equal its reported validation loss; a mismatch is printed as `MISMATCH`.
-
-**3. Run the fast test-suite (under a minute).**
-
-```bash
-uv run pytest -m "not slow and not network and not heavy"
-```
-
-You should see every test pass. Among them, `tests/test_config.py::test_ladder_changes_exactly_one_switch_per_rung`
-checks that each rung differs from the one before it by exactly one component. The full suite
-(`uv run pytest`, about 5 minutes) adds the fault tests, which kill training at chosen points (stop signal, `kill -9`, injected crash, deleted disk)
-and require the resumed run's weights to match an undisturbed run bit for bit.
 
 ## Concepts from class, and where they live
 
@@ -112,7 +117,7 @@ and require the resumed run's weights to match an undisturbed run bit for bit.
 | The locked Linux environment the VM installs (CUDA 12.6 build of PyTorch) | installs and passes the test-suite in CI, on CPU |
 | Cloud scripts | every stage run on real Google Cloud (2026-12-01 to 12-03), including 13 spot preemptions and restarts |
 | The experiment itself | **done** (2026-12-03): five rungs plus a second baseline seed, 3B tokens each, on a spot A100. Results in [results/experiments/ladder/summary.md](results/experiments/ladder/summary.md); checkpoints are not in git |
-| Browser demo of a trained model ([demo/](demo/README.md)) | runs on a laptop; packaged for Cloud Run, but the image has not been built or deployed yet |
+| Browser demo of a trained model ([demo/](demo/README.md)) | **deployed** on Cloud Run, CPU only: https://gpt2-ladder-demo.cloud.run/ |
 
 ## How it is built
 
@@ -151,7 +156,7 @@ mgpt/
   evaluate.py       validation loss, HellaSwag, OpenAI GPT-2 loader
   preflight.py      the checks that run before anything is trained
   status.py         "where is it now?"
-  report.py   table (with tokens-to-match and noise floor) and figures
+  report.py         table (with tokens-to-match and noise floor) and figures
   position_loss.py  loss by position in the context window, and RoPE rungs past the trained length
 configs/
   ladder.yaml       the real experiment
@@ -172,6 +177,9 @@ uv run python -m mgpt.train --experiment configs/smoke.yaml --run r1-rope --work
 uv run python -m mgpt.report --experiment configs/smoke.yaml --work-dir work
 uv run python -m mgpt.position_loss --experiment configs/smoke.yaml --work-dir work --extrapolate 2   # needs checkpoints
 uv run python -m mgpt.evaluate --experiment <exp.yaml> --work-dir work --pretrained gpt2      # needs real data
+uv run pytest -m "not slow and not network and not heavy"   # fast tests, under a minute
+uv run pytest                                                  # full suite with fault tests, about 5 minutes
+uv run python -m demo.server --weights demo/weights/r4-mla.pt  # the demo on a laptop (http://127.0.0.1:8765)
 
 # cloud (see docs/RUNBOOK.md)
 cloud/doctor.sh                 # is everything ready? (read-only)
