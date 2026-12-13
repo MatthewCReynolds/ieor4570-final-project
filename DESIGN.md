@@ -2,7 +2,7 @@
 
 GPT-2 Modernization by Matthew Reynolds and Rachel Wong
 
-(To note, it's a little confusing on the courseworks the original design doc info vs the Moonshot design doc info. We err'd towards following just the details in the Moonshot on outlining our process, results, findings, and )
+(To note, it's a little confusing on the courseworks the original design doc info vs the Moonshot design doc info. We err'd towards following just the details in the Moonshot on outlining our process, results, findings, etc)
 
 ## Our Proposal and outcome
 
