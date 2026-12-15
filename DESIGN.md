@@ -4,7 +4,7 @@ GPT-2 Modernization by Matthew Reynolds and Rachel Wong
 
 (To note, it's a little confusing on the courseworks the original design doc info vs the Moonshot design doc info. We err'd towards following just the details in the Moonshot on outlining our process, results, findings, etc)
 
-## Our Proposal and outcome
+## Our Proposal and Outcome
 
 The project pitched to the professor was for us to explore creating a several layers of language models at the GPT-2 scale that incorporated architectures found in modern language models to see what their individual gains are. To do this, we trained a base GPT-2 scale LLM and modernized it one piece at a time.
 
